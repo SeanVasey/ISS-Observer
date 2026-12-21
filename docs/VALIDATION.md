@@ -22,6 +22,8 @@ A two-tab Chromium test started from the original 1.4.2 service worker and asset
 
 The migration retained an existing observer, a valid TLE, imperial units and the 12-hour clock. The previous simultaneous view setting opens the globe. The viewer can switch to the map. The new installation also loaded Sky view and Watch pass offline.
 
+**Logo update in 2.2.1.** An additional test kept a 1.4.2 tab open while loading the redesign in a second tab. The original worker served the blue station for the new 2.2.0 header and About screen. With content-based filenames, all 12 references in the 2.2.1 page and install manifest resolved to the current artwork while the old worker still controlled the tab. The browser suite also compares the installed icon bytes with the source files after an offline reload.
+
 ## Calculations and accessibility
 
 - The JavaScript suite passed 80 tests. The [Skyfield comparison](RESEARCH.md#reproduce-the-comparisons) matched 199 geometric passes and 50 predicted viewing windows across 12 sites. The separate sky chart check matched landmark availability for 96 site and time combinations.
@@ -34,7 +36,7 @@ The two release ZIPs were compared byte for byte with their anonymous GitHub dow
 
 | File | SHA-256 |
 | --- | --- |
-| [Offline edition](downloads/ISS-Observer-Offline.zip) | `a1ad3412103f9c2880c18b7638290e5dd6f7f0ae611b9a2b6c05e633b04f841c` |
+| [Offline edition](downloads/ISS-Observer-Offline.zip) | `0ff1c507f7d76f7e2be448feccfe3c6e5457b3c33ae0c536d37845f5f792e67b` |
 | [Icon kit](downloads/ISS-Observer-Icons.zip) | `26cf339ece0d0b10308af949d9ef934deeb515961da6d1df9aac10ab023fed60` |
 
 See the [build and test instructions](../README.md#verify-and-build) to run the automated checks. The release observations above also include manual inspection, accelerated playback and interrupted updates.

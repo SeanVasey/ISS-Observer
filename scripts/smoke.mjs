@@ -1,10 +1,42 @@
 // Run against a production build so the service worker and local imagery
 // are included. Fix time relative to the bundled elements for repeatability.
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
 import { preview } from 'vite';
 import { initialElements } from '../src/lib/elements.js';
+
+// Version 1.4.2 answers requests for the original icon paths from its cache
+// even after it has loaded the new HTML. Test the installed app offline so
+// a missing entry in the new precache also fails this check.
+async function checkInstalledArtwork(page) {
+  const actual = await page.evaluate(async () => {
+    const images = [...document.querySelectorAll('.brand img, #about img')];
+    await Promise.all(images.map(img => img.decode()));
+    const install = await fetch(document.querySelector('[rel="manifest"]').href).then(r => r.json());
+    const paths = [
+      ...images.map(img => img.src),
+      ...Array.from(document.querySelectorAll('link[rel$="icon"]'), link => link.href),
+      ...install.icons.map(icon => icon.src)
+    ];
+    return Promise.all(paths.map(async src => {
+      const bytes = await fetch(src).then(r => r.arrayBuffer());
+      const hash = await crypto.subtle.digest('SHA-256', bytes);
+      return { path: new URL(src, location.href).pathname, hash: [...new Uint8Array(hash)] };
+    }));
+  });
+  const originals = ['iss-icon.svg', 'icon-192.png', 'favicon-96.png', 'favicon-32.png',
+    'favicon-16.png', 'iss-icon-ios.svg', 'apple-touch-icon.png'];
+  const install = JSON.parse(await readFile(new URL('../public/manifest.json', import.meta.url), 'utf8'));
+  originals.push(...install.icons.map(icon => icon.src.slice(1)));
+  assert.equal(actual.length, originals.length);
+  for (const [i, { path, hash }] of actual.entries()) {
+    assert.match(path, /^\/assets\//, 'A prior install may have cached ' + path);
+    const source = await readFile(new URL('../public/' + originals[i], import.meta.url));
+    assert.deepEqual(hash, [...createHash('sha256').update(source).digest()], path);
+  }
+}
 
 async function checkPagesEntry(browser) {
   const pages = 'https://example.test/ISS-Observer/';
@@ -148,6 +180,7 @@ try {
   await page.reload();
   await page.waitForSelector('#viewport.ready');
   await assertEarth();
+  await checkInstalledArtwork(page);
   assert.equal(await page.textContent('#location-name'), 'Custom coordinates');
   assert.match(await page.textContent('#velocity'), /mph/);
   await page.click('[data-mode="map"]');

@@ -36,7 +36,7 @@ All paths are relative to the repository root. This is a Vite application with n
 ## Build and hosting
 
 - `public/config.js` has the public endpoint and weather options. `.env.example` documents the optional production analytics setting.
-- `public/manifest.json` defines install icons and shortcuts. `public/sw.js` is the service worker template. `vite.config.js` injects the app version, static file list, notices and cache revision.
+- `public/manifest.json` defines install icons and shortcuts. `public/sw.js` is the service worker template. `vite.config.js` adds content fingerprints to the icon URLs, then injects the app version, static file list, notices and cache revision.
 - `scripts/package-offline.mjs` produces the single-file tracker from the Vite build. `scripts/package-download.py` assembles [the offline download](downloads/ISS-Observer-Offline.zip) with the [icon kit](downloads/ISS-Observer-Icons.zip), illustrated brief, licenses and [instructions](downloads/READ-ME.txt).
 - `scripts/build.mjs` and `scripts/serve.mjs` retain the original entry points using Vite. `vercel.json` configures the production build, response headers and routing.
 - `_config.yml` and `pages.html` give the branch-based GitHub Pages site a static entry to the production tracker. Queries and unknown fragments stay on the original site.

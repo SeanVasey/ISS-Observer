@@ -4,6 +4,7 @@ import { defineConfig } from 'vite';
 import manifest from './package.json' with { type: 'json' };
 
 const external = ['#wasm-single-thread', '#wasm-multi-thread'];
+const isArtwork = file => /\.(png|svg)$/.test(file);
 
 export default defineConfig({
   server: { port: 3000 },
@@ -25,9 +26,27 @@ export default defineConfig({
   }, {
     name: 'precache-tracker',
     apply: 'build',
+    enforce: 'post',
+    async generateBundle(_, bundle) {
+      // A previous worker can still own this tab when the new HTML arrives.
+      // Its cache-first icon URLs must never select a previous design.
+      const html = bundle['index.html'];
+      let install = await readFile('public/manifest.json', 'utf8');
+      for (const name of (await readdir('public')).filter(isArtwork)) {
+        const source = await readFile('public/' + name);
+        const ref = this.emitFile({ type: 'asset', name, source });
+        const original = JSON.stringify('/' + name);
+        const versioned = JSON.stringify('/' + this.getFileName(ref));
+        html.source = html.source.replaceAll(original, versioned);
+        install = install.replaceAll(original, versioned);
+      }
+      this.emitFile({ type: 'asset', fileName: 'manifest.json', source: install });
+    },
     async writeBundle({ dir }, bundle) {
       const assets = Object.keys(bundle).filter(file => file.startsWith('assets/'));
-      const shell = ['index.html', 'licenses.txt', ...(await readdir('public')).filter(file => file !== 'sw.js')];
+      // Keep the public aliases available to old bookmarks without caching two copies.
+      const filesInPublic = (await readdir('public')).filter(file => file !== 'sw.js' && !isArtwork(file));
+      const shell = ['index.html', 'licenses.txt', ...filesInPublic];
       const licenses = ['world-atlas', 'topojson-client', 'lucide', '@fontsource-variable/inter',
         '@fontsource/ibm-plex-mono', 'satellite.js', '@vercel/analytics'];
       const texts = await Promise.all(licenses.map(async name => {
