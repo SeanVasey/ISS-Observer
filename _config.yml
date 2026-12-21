@@ -1,0 +1,17 @@
+# GitHub Pages publishes from main with Jekyll. The Vite entry point needs
+# npm dependencies and a build, so only pages.html should become the index.
+exclude:
+  - index.html
+  - node_modules
+  - dist
+  - artifacts
+  - scripts
+  - src
+  - tests
+  - tasks
+  - package.json
+  - package-lock.json
+  - vite.config.js
+  - vercel.json
+readme_index:
+  enabled: false

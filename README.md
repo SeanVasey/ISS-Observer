@@ -10,6 +10,8 @@
 
 Follow the International Space Station, find your next visible pass and see where to look in the sky. The globe and map work without an API key, a tile account or WebGL.
 
+**[Open ISS Observer](https://iss-observer.vercel.app/)**
+
 [Offline tracker and icons](docs/downloads/ISS-Observer-Offline.zip) · [Map](docs/assets/map.jpg) · [Pass planner](docs/assets/passes.jpg) · [Phone layout](docs/assets/mobile.jpg) · [Icon collection](docs/brand/README.md) · [Illustrated brief (PDF)](docs/ISS-Observer-Research.pdf) · [Research](docs/RESEARCH.md)
 
 ![The ISS above the South Pacific, with a globe, track, telemetry, pass countdown and time ruler](docs/assets/tracker.png)
@@ -94,6 +96,8 @@ npm run preview
 ### Deploy and configure
 
 Serve `dist/` at the root of an HTTPS site. [Vercel configuration](vercel.json) supplies build and caching settings. [Environment notes](.env.example) cover the optional analytics integration. Client configuration is public.
+
+The [GitHub Pages address](https://seanvasey.github.io/ISS-Observer/) opens the same live app so that saved places, location permission and offline data use one origin. Pages uses Jekyll to publish [a small entry page](pages.html) in place of the unbuilt Vite source. It carries over the selected tab and drops query parameters, including coordinates. Share a sighting from the live app to include your chosen location. For a fork, change the destination in `pages.html` before enabling Pages.
 
 - Use [public/config.js](public/config.js) to set a shared `elementsUrl` for a busier deployment. The default client checks every 12 hours while open, with a two-hour minimum and automatic pause for primary HTTP errors. Independent visitors need a coordinated cache to share a provider quota.
 - City suggestions run locally. Only an explicit **Search online** action sends a query to the configured Nominatim-compatible endpoint. Follow the [public service policy](https://operations.osmfoundation.org/policies/nominatim/) or set `geocoder` to an empty string.
