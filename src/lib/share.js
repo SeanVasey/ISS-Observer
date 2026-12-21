@@ -12,6 +12,14 @@ export const PASS_MATCH_TOLERANCE_MS = 15 * 60 * 1000;
 const MAX_LOCATION_NAME_LENGTH = 80;
 const LIMITS = [0, 10, 20, 30, 45];
 
+// Even a partial or invalid link can identify an observing site. Don't
+// load analytics for those visits. Other views can report only the path.
+export const analyticsPage = ({ origin, pathname, search }) => {
+  const params = new URLSearchParams(search);
+  if (['lat', 'lon', 'loc', 'zone', 'pass', 'min'].some(key => params.has(key))) return null;
+  return origin + pathname;
+};
+
 // Placeholder names that carry no meaning for a recipient; omitted from
 // links so the recipient's device resolves a real name instead.
 const PLACEHOLDER_NAMES = new Set([

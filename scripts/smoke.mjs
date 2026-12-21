@@ -171,6 +171,11 @@ try {
   assert.match(await page.textContent('#location-name'), /Tokyo/);
   await page.goto(shared);
   await page.waitForSelector('details.shared[open]');
+  // Same-origin requests normally include the full page query. Use an
+  // uncached asset so the installed worker can't mask the request header.
+  const probe = page.waitForRequest(url + '/config.js?referrer-test');
+  await page.evaluate(() => fetch('/config.js?referrer-test').then(response => response.text()));
+  assert.equal((await probe).headers().referer, url + '/');
   assert.equal(await page.textContent('#location-name'), 'Seattle, WA');
   await page.click('#location-button');
   await page.fill('#location-lat', '0');

@@ -22,7 +22,7 @@ All paths are relative to the repository root. This is a Vite application with n
 | `src/lib/timeline.js` and `src/lib/playback.js` | Time ruler and independent live, paused and accelerated states |
 | `src/lib/location.js`, `gazetteer.js` and `storage.js` | Location dialog, local suggestions, saved places and storage fallback |
 | `src/lib/clouds.js` and `src/lib/conditions.js` | Opt-in weather request, rounded cache cells and display |
-| `src/lib/share.js` and `src/lib/calendar.js` | Share review, coordinate precision, pass matching and calendar exports |
+| `src/lib/share.js` and `src/lib/calendar.js` | Share review, coordinate precision, link privacy, pass matching and calendar exports |
 | `src/lib/format.js` | Units, times, time zones, compass headings and scores |
 
 ## Data and artwork
