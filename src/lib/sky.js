@@ -1,4 +1,4 @@
-import { displayZone, formatDateTime, formatDuration, formatTime, zoneLabel } from './format.js';
+import { displayZone, formatDateTime, formatDuration, formatPeak, formatTime, zoneLabel } from './format.js';
 import { skyPosition } from './orbit.js';
 import { visibleAt } from './passes.js';
 import { direction, guideSteps, nextWindow, viewingGuide, viewingReason } from './viewing.js';
@@ -9,6 +9,7 @@ import { createWatch } from './watch.js';
 
 const $ = id => document.getElementById(id);
 const SPEED = 30;
+const condition = guide => guide.caution?.label || (guide.visible ? 'Visible' : guide.elapsed ? 'Ended' : 'Out of view');
 
 export const createSky = (settings, actions, conditions) => {
   const page = $('sky'), canvas = $('sky-dome'), marker = $('sky-marker');
@@ -106,9 +107,9 @@ export const createSky = (settings, actions, conditions) => {
     const cloud = conditions.at(guide.best.time);
     $('sky-clouds').querySelector('span').textContent = cloud ? cloud.cover + '% cloud · MET Norway' : 'Check clouds';
     $('sky-clouds').title = cloud ? 'Rounded forecast for ' + date(new Date(cloud.time)) : 'Cloud cover forecast';
+    const advice = guide.caution?.note || 'Look for a bright, steady point of light moving across the sky.';
     $('sky-note').textContent = !guide.visible ? viewingReason(pass, settings.minimum) :
-      cloud?.cover >= 80 ? 'Heavy cloud may block the view. Look for a bright, steady light through any gaps.' :
-        'Look for a bright, steady point of light moving across the sky.';
+      (cloud?.cover >= 80 ? 'Heavy cloud may block the view. ' : '') + advice;
   };
 
   const choose = selected => {
@@ -124,11 +125,12 @@ export const createSky = (settings, actions, conditions) => {
     $('sky-prev').disabled = index === 0;
     $('sky-next').disabled = index === passes.length - 1;
     $('sky-date').textContent = date(guide.start) + ' ' + zoneLabel(zone, guide.start);
-    $('sky-condition').classList.toggle('visible', guide.visible);
-    $('sky-condition').textContent = guide.visible ? 'Visible' : guide.elapsed ? 'Ended' : 'Out of view';
+    $('sky-condition').classList.toggle('visible', guide.visible && !guide.caution);
+    $('sky-condition').classList.toggle('caution', Boolean(guide.caution));
+    $('sky-condition').textContent = condition(guide);
     $('sky-calendar').hidden = Boolean(guide.elapsed);
     $('sky-duration').textContent = formatDuration((guide.end - guide.start) / 1000)
-      + (guide.visible ? ' of visibility' : ' above horizon') + ' · ' + Math.round(guide.best.elevation) + '° peak';
+      + (guide.visible ? ' of visibility' : ' above horizon') + ' · ' + formatPeak(guide.best.elevation);
     weather();
     const cues = guideSteps(guide).map(([label, point]) => {
       const button = document.createElement('button');
@@ -187,7 +189,7 @@ export const createSky = (settings, actions, conditions) => {
       : 'The ISS does not cross your horizon in the next 72 hours.';
     select.replaceChildren(...list.map((p, i) => {
       const g = viewingGuide(p, now);
-      return new Option(date(g.start) + (g.visible ? ' · Visible' : g.elapsed ? ' · Ended' : ' · Out of view'), i);
+      return new Option(date(g.start) + ' · ' + condition(g), i);
     }));
     choose(target);
     if (resume) {

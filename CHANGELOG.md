@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.3.2] — 2026-12-21
+
+### Fixed
+
+- Favor a sighting that reaches 5° and lasts at least 30 seconds when the next predicted window is very low or brief. Keep a pass in progress and retain every prediction in the schedule.
+- Mark difficult windows in Passes, Sky view, Watch pass and calendar descriptions. Show subsecond windows as `<1s` and peaks below one degree as `<1°`.
+
 ## [2.3.1] — 2026-12-21
 
 ### Fixed

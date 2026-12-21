@@ -1,8 +1,8 @@
 import { createElement, CalendarPlus, ChevronDown, Share2, Telescope } from 'lucide';
-import { azimuthToCompass, displayZone, formatDateTime, formatDuration, formatTime, validZone, zoneLabel } from './format.js';
+import { azimuthToCompass, displayZone, formatDateTime, formatDuration, formatPeak, formatTime, validZone, zoneLabel } from './format.js';
 import { createForecastRunner } from './forecast-runner.js';
 import { skyPosition } from './orbit.js';
-import { direction, guideSteps, nextWindow, viewingGuide, viewingReason } from './viewing.js';
+import { direction, guideSteps, nextWindow, topPicks, viewingGuide, viewingReason } from './viewing.js';
 import { sharePass, findSharedPass } from './share.js';
 import { downloadPass } from './calendar.js';
 import { createConditions } from './conditions.js';
@@ -61,6 +61,7 @@ export const createSchedule = (settings, toast) => {
     const details = document.createElement('details');
     details.id = 'pass-' + (+pass.start);
     const guide = viewingGuide(pass, clock);
+    const label = guide.caution?.label || (guide.visible ? 'Visible' : guide.elapsed ? 'Ended' : 'Not visible');
     const path = azimuthToCompass(guide.from.azimuth) + ' → ' + azimuthToCompass(guide.to.azimuth);
     const visibility = guide.visible
       ? 'Visible ' + pass.visibleSegments.map(s => time(s.start) + ' – ' + time(s.end)).join(', ') +
@@ -69,9 +70,9 @@ export const createSchedule = (settings, toast) => {
     details.innerHTML = `
       <summary>
         <strong>${dateTime(guide.start)}</strong>
-        <span class="badge ${guide.visible ? 'visible' : ''}">${guide.visible ? 'Visible' : guide.elapsed ? 'Ended' : 'Not visible'}</span>
-        <span>${Math.round(guide.best.elevation)}° peak</span>
-        <span>${formatDuration((guide.end - guide.start) / 1000)}</span>
+        <span class="badge ${guide.caution ? 'caution' : guide.visible ? 'visible' : ''}">${label}</span>
+        <span data-peak></span>
+        <span data-duration></span>
         <span>${path}</span>
       </summary>
       <div class="pass-info">
@@ -79,17 +80,22 @@ export const createSchedule = (settings, toast) => {
           <div><small>${label}</small><strong>${time(point.time)}</strong><span>${direction(point)}</span></div>
         `).join('')}</div>
         <p class="${guide.visible ? 'window' : ''}">${visibility}</p>
+        ${guide.caution ? '<p>' + guide.caution.note + '</p>' : ''}
         <div class="graph">
           <div><small>90°</small><small>45°</small><small>0°</small></div>
           ${profile(pass)}
         </div>
-        <p>Full pass · ${time(pass.start)} – ${time(pass.end)} · ${Math.round(pass.maxElevation)}° peak</p>
+        <p data-full-pass></p>
         <div class="row">
           <button class="primary" data-sky>Sky view</button>
           <button class="secondary" data-download>Add to calendar</button>
           <button class="secondary" data-share title="Share pass and observer coordinates">Share</button>
         </div>
       </div>`;
+    details.querySelector('[data-peak]').textContent = formatPeak(guide.best.elevation);
+    details.querySelector('[data-duration]').textContent = formatDuration((guide.end - guide.start) / 1000);
+    details.querySelector('[data-full-pass]').textContent =
+      'Full pass · ' + time(pass.start) + ' – ' + time(pass.end) + ' · ' + formatPeak(pass.maxElevation);
     const cloud = conditions.at(guide.best.time);
     if (cloud) {
       const subline = document.createElement('small');
@@ -119,8 +125,8 @@ export const createSchedule = (settings, toast) => {
     if (pending || loading) return;
     conditions.setPlace(place, passes.length > 0, demo);
     let shown = passes;
-    if (filter !== 'all') shown = shown.filter(pass => pass.visibleSegments.some(s => s.end > clock));
-    if (filter === 'best') shown = shown.sort((a, b) => b.score - a.score).slice(0, 3);
+    if (filter === 'visible') shown = passes.filter(pass => pass.visibleSegments.some(s => s.end > clock));
+    if (filter === 'best') shown = topPicks(passes, clock);
     // A new orbit can move a pass by a few seconds. Preserve expanded
     // cards and the focused action across these updates as well as ticks.
     const match = item => {
@@ -175,7 +181,9 @@ export const createSchedule = (settings, toast) => {
     if (loading) return;
     const previous = clock;
     clock = now;
-    if (passes[0]?.end <= now || passes[0]?.visibleSegments.some(s => s.end > previous && s.end <= now)) {
+    const windows = passes[0]?.visibleSegments;
+    const crossed = time => time > previous && time <= now;
+    if (passes[0]?.end <= now || windows?.some(s => crossed(s.end) || (windows.length > 1 && crossed(s.start)))) {
       passes = passes.filter(pass => pass.end > now);
       render();
       sky.update(passes, place, elements, now);
@@ -184,19 +192,20 @@ export const createSchedule = (settings, toast) => {
     conditions.tick(now);
     const active = passes.find(p => p.start <= now);
     const visibleNow = active?.visibleSegments.some(s => s.start <= now && s.end > now);
-    const { pass, guide } = nextWindow(passes, now) || {};
+    const { pass, guide, recommended } = nextWindow(passes, now) || {};
     const start = guide?.start;
     if (next !== pass || nextStart !== start) {
       next = pass;
       nextStart = start;
       $('#next-pass').textContent = pass
-        ? dateTime(start) + ' ' + zoneLabel(zone, start) + ' · ' + Math.round(guide.best.elevation) + '° peak' : 'View schedule';
+        ? dateTime(start) + ' ' + zoneLabel(zone, start) + ' · ' + formatPeak(guide.best.elevation) : 'View schedule';
     }
     const point = active && skyPosition(elements.satrec, place, now);
     $('#station-status').textContent = demo ? 'Replay only · Orbit data is out of date' : point
       ? (visibleNow ? 'Visible now' : 'Above the horizon') + ' · ' + direction(point)
       : 'Currently below your horizon';
-    $('#next-label').textContent = guide?.visible ? 'Next visible pass' : 'Next pass';
+    $('#next-label').textContent = recommended ? 'Recommended pass' : guide?.caution
+      ? guide.caution.label + ' pass' : guide?.visible ? 'Next visible pass' : 'Next pass';
     if (!pass) {
       $('#countdown').textContent = 'None in 72 hours';
     } else if (start <= now) {

@@ -2,7 +2,7 @@ import { formatTime, zoneLabel } from './format.js';
 import { skyPosition } from './orbit.js';
 import { findSharedPass } from './share.js';
 import { drawSky, skyPoint, skyRoute } from './sky-chart.js';
-import { direction } from './viewing.js';
+import { direction, viewingCaution } from './viewing.js';
 import { createWakeLock } from './wake-lock.js';
 
 const $ = id => document.getElementById(id);
@@ -85,7 +85,8 @@ export const createWatch = (settings, skyAt) => {
       else {
         phase = state;
         dialog.dataset.phase = phase;
-        $('watch-state').textContent = phase === 'live' ? 'Visible now · Fades in' : 'Appears in';
+        const prefix = target.caution ? target.caution.label + ' · ' : '';
+        $('watch-state').textContent = phase === 'live' ? (prefix || 'Visible now · ') + 'Fades in' : prefix + 'Appears in';
       }
     }
     $('watch-clock').textContent = clock;
@@ -103,7 +104,9 @@ export const createWatch = (settings, skyAt) => {
   };
 
   const setTarget = (next, observer, elements, now) => {
-    target = next;
+    const caution = viewingCaution(next.window);
+    if (!target || target.caution !== caution) phase = null;
+    target = { ...next, caution };
     place = observer;
     satrec = elements.satrec;
     route = skyRoute(target.pass.samples);
@@ -127,7 +130,6 @@ export const createWatch = (settings, skyAt) => {
       const now = new Date();
       if (!guide.visible || elements.demo || now >= guide.end) return;
       zone = timeZone;
-      phase = null;
       awake.hidden = !supported;
       hint.textContent = supported ? hints.off : 'Dim your screen for comfortable viewing.';
       dialog.showModal();

@@ -80,8 +80,17 @@ export const zoneLabel = (zone, date) => {
 };
 
 export const formatDuration = seconds => {
+  if (seconds > 0 && seconds < 1) return '<1s';
   const total = Math.max(0, Math.round(seconds));
+  if (total < 60) return total + 's';
   return `${Math.floor(total / 60)}m ${total % 60}s`;
+};
+
+export const formatPeak = elevation => {
+  if (elevation < 1) return '<1° peak';
+  // Avoid rounding a very low window up to the 5° recommendation boundary.
+  if (elevation >= 4.5 && elevation < 5) return '<5° peak';
+  return Math.round(elevation) + '° peak';
 };
 
 export const azimuthToCompass = azimuth =>

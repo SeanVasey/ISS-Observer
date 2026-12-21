@@ -166,6 +166,25 @@ const watchPass = async browser => {
   assert.equal(await page.textContent('#watch-clock'), '00:00:00');
   assert.deepEqual(await page.evaluate(() => window.wakeEvents), ['screen', 'release', 'screen', 'screen', 'release']);
   await page.click('#watch .close');
+  // The next window lasts less than a second. Keep it selectable without
+  // presenting it as the best next opportunity to see the station.
+  await page.click('nav a[href="#tracker"]');
+  await page.waitForFunction(() => document.getElementById('next-label').textContent === 'Recommended pass');
+  assert.match(await page.textContent('#next-pass'), /05:25 PST · 26° peak/);
+  await page.click('#next');
+  await page.waitForSelector('#schedule details[open]');
+  assert.match(await page.textContent('#schedule details[open] summary'), /26° peak/);
+  await page.click('[data-filter="visible"]');
+  const low = page.locator('#schedule details').first();
+  assert.match(await low.textContent(), /Very low/);
+  assert.equal(await low.locator('[data-duration]').textContent(), '<1s');
+  await low.locator('summary').click();
+  await low.locator('[data-sky]').click();
+  await page.waitForSelector('#sky-condition.caution');
+  assert.match(await page.textContent('#sky-duration'), /<1° peak/);
+  await page.click('#watch-open');
+  assert.equal(await page.textContent('#watch-state'), 'Very low · Appears in');
+  await page.click('#watch .close');
   await deviceLocation(page);
   await context.close();
 };

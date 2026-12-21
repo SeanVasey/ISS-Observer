@@ -1,6 +1,14 @@
 # ISS Observer release checks
 
-The original checks used the [2.2.0 application](https://github.com/SeanVasey/ISS-Observer/tree/8f12f3a34b511169b272595e83280b4462c7e855) on Linux. The sections below also cover the logo, typography and pass link updates through 2.3.1. Browser tests use a fixed ISS record and simulated provider replies. The [research report](RESEARCH.md) describes separate checks of the providers and the limits of orbital predictions.
+The original checks used the [2.2.0 application](https://github.com/SeanVasey/ISS-Observer/tree/8f12f3a34b511169b272595e83280b4462c7e855) on Linux. The sections below also cover the logo, typography, pass link and recommendation updates through 2.3.2. Browser tests use a fixed ISS record and simulated provider replies. The [research report](RESEARCH.md) describes separate checks of the providers and the limits of orbital predictions.
+
+## Viewing recommendations in 2.3.2
+
+A 320 × 568 Chromium session on 2.3.1 followed two Seattle windows from a local copy of the production app with the device set to Auckland time. The Roboto Flex timer had the same width in 253 samples, including both countdowns and fades. The next prediction after the second fade exposed a problem with using the earliest window alone.
+
+In the [fixed scenario](../scripts/research/case.json), the Seattle window at 03:52 PST on 22 December lasts 0.849 seconds with a visible peak of 0.053°. The next window at 05:25 lasts almost four minutes and reaches 26°. Chromium, Firefox and WebKit opened the longer opportunity from the tracker. The earlier one remained available in the Visible list, Sky view and Watch pass. The calendar description included the warning.
+
+The 5° and 30-second cutoffs are recommendations for finding a moving object. They leave the elevation control, geometric pass times and all computed windows intact. Tests also cover an active pass, two windows within one pass, a forecast with only low windows, the exact cutoffs and a 16-second Sydney window above a 20° obstruction.
 
 ## Pass links in 2.3.1
 
@@ -38,8 +46,8 @@ The migration retained an existing observer, a valid TLE, imperial units and the
 
 ## Calculations and accessibility
 
-- The JavaScript suite passed 82 tests in 2.3.1. The [Skyfield comparison](RESEARCH.md#reproduce-the-comparisons) matched 199 geometric passes and 50 predicted viewing windows across 12 sites. The separate sky chart check matched landmark availability for 96 site and time combinations.
-- An axe-core 4.14.1 scan of 14 states in Chromium 156 reported no violations for the selected WCAG A and AA and best-practice rules. Checks covered the tracker, layers, location, settings, station, About, forecast, passes, Sky view, Watch pass, red light, sharing and two mobile views. Automated checks do not certify accessibility.
+- The JavaScript suite passed 88 tests in 2.3.2. The [Skyfield comparison](RESEARCH.md#reproduce-the-comparisons) matched 199 geometric passes and 50 predicted viewing windows across 12 sites. The separate sky chart check matched landmark availability for 96 site and time combinations.
+- An axe-core 4.14.1 scan of 15 states in Chromium 156 reported no violations for the selected WCAG A and AA and best-practice rules. Checks covered the tracker, layers, location, settings, station, About, forecast, passes, a very low window, Sky view, Watch pass, red light, sharing and two mobile views. Automated checks do not certify accessibility.
 - Clean builds on Node.js 22 and 24 produced identical hosted files and offline HTML. The install audit reported no known vulnerabilities in the tested lockfile.
 
 ## Verify a download
@@ -48,7 +56,7 @@ The two release ZIPs were compared byte for byte with their anonymous GitHub dow
 
 | File | SHA-256 |
 | --- | --- |
-| [Offline edition](downloads/ISS-Observer-Offline.zip) | `a1676b3f4fa591545ac2d49af59731bf00efbfb1cccc95694bab307d549d83d5` |
+| [Offline edition](downloads/ISS-Observer-Offline.zip) | `3554f9ec4eaed655afda91c3a9e124b3ff4f2c2bfee2004d5c33fb4dbd4cb768` |
 | [Icon kit](downloads/ISS-Observer-Icons.zip) | `26cf339ece0d0b10308af949d9ef934deeb515961da6d1df9aac10ab023fed60` |
 
 See the [build and test instructions](../README.md#verify-and-build) to run the automated checks. The release observations above also include manual inspection, accelerated playback and interrupted updates.
