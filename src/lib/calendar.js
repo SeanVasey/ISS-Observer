@@ -1,4 +1,4 @@
-import { viewingGuide, direction } from './viewing.js';
+import { viewingCaution, viewingGuide, direction } from './viewing.js';
 
 const date = time => time.toISOString().slice(0, 19).replace(/[-:]/g, '') + 'Z';
 const escape = text => text.replace(/[\\;,]/g, '\\$&').replace(/[\r\n]+/g, ' ');
@@ -27,7 +27,8 @@ export const createICS = (pass, name, reminder = 10) => {
   const events = intervals.flatMap(({ start, end, from, best, to }, index) => {
     const peak = best.time > start && best.time < end ? ' Highest at ' + direction(best) + '.' : '';
     const where = `Look ${direction(from)}.${peak} Ends ${direction(to)}.`;
-    const note = pass.visible ? 'Estimated viewing window.' : 'Above the horizon. No predicted visibility.';
+    const note = pass.visible ? viewingCaution({ start, end, best })?.note || 'Estimated viewing window.'
+      : 'Above the horizon. No predicted visibility.';
     return [
       'BEGIN:VEVENT',
       `UID:iss-${+pass.start}-${index}@iss-observer`,

@@ -12,6 +12,8 @@ Plan a sighting
     or choose Pick on Earth. Seattle is the starting point.
   - Select Passes and expand a pass. Sky view shows where to look.
     Tap the path or use the slider. Orange marks a possible sighting.
+  - Recommendations favor a peak of at least 5 degrees and 30 seconds
+    of viewing time. Select Visible to include very low and brief windows.
   - For a predicted visible pass, choose Watch pass to see a countdown and
     live directions. Red light tints this view. Keep awake is optional on
     supported devices and lasts up to 15 minutes.

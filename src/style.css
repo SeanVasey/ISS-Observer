@@ -424,6 +424,7 @@ summary span { color: #bec8d7; }
 details[open] summary svg { transform: rotate(180deg); }
 .badge { justify-self: start; padding: 4px 10px; background: #ffffff09; border-radius: 30px; font-size: 12px; }
 .badge.visible { color: var(--green); background: #42dc9614; }
+.badge.caution { color: #ffc692; background: #ff8b481a; white-space: nowrap; }
 .pass-info { margin-inline: 24px; padding-block: 24px; border-top: 1px solid var(--edge); }
 .pass-info .row { max-width: 370px; margin-top: 20px; }
 .pass-path { display: flex; justify-content: space-between; margin-bottom: 26px; gap: 8px; }

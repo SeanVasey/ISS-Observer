@@ -1,11 +1,38 @@
-import { formatAzimuth } from './format.js';
+import { formatAzimuth, formatElevation } from './format.js';
+
+// Planning guidance only. The physical visibility model and the observer's
+// elevation limit still determine which windows appear in the schedule.
+const low = { label: 'Very low', note: 'The visible arc stays below 5°. Find a clear horizon away from trees and buildings.' };
+const brief = { label: 'Brief', note: 'You have less than 30 seconds. Look toward the starting point a little early.' };
+const fleeting = { label: 'Very low', note: 'The visible arc stays below 5° and lasts under 30 seconds. It will be hard to spot.' };
+
+export const viewingCaution = ({ best, start, end }) => {
+  const short = end - start < 30000;
+  if (best.elevation < 5) return short ? fleeting : low;
+  return short ? brief : null;
+};
+
+// One pass can contain more than one window. Use the same choice for the
+// tracker, the expanded card and Sky view. Keep a sighting already under
+// way, and fall back to the first difficult window if they all are.
+const selectWindow = (passes, now = -Infinity) => {
+  let first;
+  for (const pass of passes) {
+    for (const window of pass.visibleSegments) {
+      if (window.end <= now) continue;
+      const caution = viewingCaution(window);
+      const guide = { ...window, visible: true, caution };
+      if (window.start <= now || !caution) return { pass, guide, recommended: Boolean(first) };
+      first ??= { pass, guide };
+    }
+  }
+  return first;
+};
 
 // A pass can reach its geometric peak while the station is still in
 // Earth's shadow. Present the actual viewing window first when it exists.
 export const viewingGuide = (pass, time) => {
-  const window = pass.visibleSegments.find(s => !time || s.end > time);
-  if (window) return { ...window, visible: true };
-  return {
+  return selectWindow([pass], time)?.guide || {
     start: pass.start, end: pass.end, visible: false, elapsed: pass.visibleSegments.length > 0,
     from: pass.samples[0], best: pass.samples.find(s => +s.time === +pass.peakTime), to: pass.samples.at(-1)
   };
@@ -25,7 +52,7 @@ export const guideSteps = guide => {
 
 export const direction = point => Math.round(point.elevation) >= 90
   ? 'Overhead' : Math.round(point.elevation) === 0
-    ? `${formatAzimuth(point.azimuth)} · 0°` : `${formatAzimuth(point.azimuth)} · ${Math.round(point.elevation)}° up`;
+    ? `${formatAzimuth(point.azimuth)} · 0°` : `${formatAzimuth(point.azimuth)} · ${formatElevation(point.elevation)} up`;
 
 export const viewingReason = (pass, minimum) => {
   if (pass.visibleSegments.length) return 'The viewing window has ended. The ISS is still above your horizon.';
@@ -39,7 +66,19 @@ export const viewingReason = (pass, minimum) => {
 };
 
 export const nextWindow = (passes, now) => {
-  const pass = passes.find(p => p.visibleSegments.some(s => s.end > now)) ||
-    passes.find(p => p.end > now);
+  const selected = selectWindow(passes, now);
+  if (selected) return selected;
+  const pass = passes.find(p => p.end > now);
   return pass && { pass, guide: viewingGuide(pass, now) };
+};
+
+export const topPicks = (passes, now) => {
+  const practical = [], difficult = [];
+  for (const pass of passes) {
+    const selected = selectWindow([pass], now);
+    if (!selected) continue;
+    if (selected.guide.caution) difficult.push(pass);
+    else practical.push(pass);
+  }
+  return (practical.length ? practical : difficult).sort((a, b) => b.score - a.score).slice(0, 3);
 };

@@ -3,11 +3,11 @@ import { describe, it } from 'node:test';
 import scenario from '../scripts/research/case.json' with { type: 'json' };
 import { getSatrec, skyPosition } from '../src/lib/orbit.js';
 import { computePasses, visibleAt } from '../src/lib/passes.js';
-import { nextWindow, viewingGuide, guideSteps } from '../src/lib/viewing.js';
+import { direction, nextWindow, viewingGuide, guideSteps, topPicks, viewingCaution } from '../src/lib/viewing.js';
 import { skyPoint, skyRoute, timeOnPath } from '../src/lib/sky-chart.js';
 import { referenceSky } from '../src/lib/sky-data.js';
 import { createICS } from '../src/lib/calendar.js';
-import { displayZone, formatTime, formatDuration, formatAzimuth } from '../src/lib/format.js';
+import { displayZone, formatTime, formatDuration, formatAzimuth, formatPeak } from '../src/lib/format.js';
 
 const satrec = getSatrec(scenario.tle);
 const start = new Date(scenario.start);
@@ -116,6 +116,101 @@ describe('Planning a sighting', () => {
     assert.equal(formatTime(new Date('2026-12-21T10:00Z'), '24', 'Pacific/Kiritimati'), '00:00:00');
     assert.equal(formatDuration(59.8), '1m 0s');
     assert.equal(formatAzimuth(359.8), 'N 0°');
+  });
+});
+
+describe('Viewing recommendations', () => {
+  const after = new Date('2026-12-21T14:19:00Z');
+  const remaining = forecast.filter(pass => pass.visible && pass.end > after);
+  const [grazing, next] = remaining;
+
+  it('prefers a longer pass over the next subsecond glimpse at the Seattle horizon', () => {
+    const pick = nextWindow(forecast, after);
+    assert.ok(pick.recommended);
+    assert.equal(pick.pass, next);
+    close(pick.guide.best.elevation, 26.36, 0.01);
+    close((pick.guide.end - pick.guide.start) / 1000, 238.59, 0.01);
+    const low = viewingGuide(grazing, after);
+    assert.equal(low.caution.label, 'Very low');
+    assert.equal(formatPeak(low.best.elevation), '<1° peak');
+    assert.equal(formatDuration((low.end - low.start) / 1000), '<1s');
+    assert.ok(low.visible);
+    assert.match(createICS(grazing, 'Seattle').replaceAll('\r\n ', ''), /hard to spot/);
+  });
+
+  it('retains an active sighting and falls back to a very low one if needed', () => {
+    assert.equal(nextWindow(remaining, grazing.visibleSegments[0].start).pass, grazing);
+    assert.equal(nextWindow(remaining, grazing.visibleSegments[0].end).pass, next);
+    const only = nextWindow([grazing], after);
+    assert.equal(only.pass, grazing);
+    assert.equal(only.guide.caution.label, 'Very low');
+    assert.equal(nextWindow([], after), undefined);
+  });
+
+  it('uses the visible peak and duration before rounding', () => {
+    const window = { start: new Date(0), end: new Date(30000), best: { elevation: 5 } };
+    assert.equal(viewingCaution(window), null);
+    for (const ms of [29500, 29999]) {
+      assert.equal(viewingCaution({ ...window, end: new Date(ms) }).label, 'Brief');
+      assert.equal(formatDuration(ms / 1000), '<30s');
+    }
+    assert.equal(formatDuration(29.49), '29s');
+    assert.equal(formatDuration(30), '30s');
+    assert.equal(viewingCaution({ ...window, best: { elevation: 4.99 } }).label, 'Very low');
+    assert.equal(formatPeak(4.99), '<5° peak');
+    assert.equal(formatPeak(5), '5° peak');
+  });
+
+  it('keeps low bearings below 5° in the sky guide and the calendar', () => {
+    for (const elevation of [4.5, 4.99]) {
+      const point = { elevation, azimuth: 90 };
+      const segment = { ...first.guide, from: point, to: point, best: { ...point, time: first.guide.midway.time } };
+      const pass = { ...first.pass, visibleSegments: [segment] };
+      assert.equal(direction(point), 'E 90° · <5° up');
+      assert.equal(formatPeak(elevation), '<5° peak');
+      const ics = createICS(pass, 'Seattle').replaceAll('\r\n ', '');
+      assert.match(ics, /below 5°/);
+      assert.match(ics, /Highest at E 90° · <5° up/);
+    }
+    assert.equal(direction({ elevation: 5, azimuth: 90 }), 'E 90° · 5° up');
+  });
+
+  it('uses the later window of one pass when only its first segment is brief', () => {
+    const second = first.pass.visibleSegments[0];
+    const glimpse = { ...second, start: new Date(+second.start - 90000), end: new Date(+second.start - 80000) };
+    const pass = { ...first.pass, visibleSegments: [glimpse, second] };
+    const pick = nextWindow([pass], start);
+    assert.ok(pick.recommended);
+    assert.equal(pick.guide.start, second.start);
+    assert.equal(viewingGuide(pass, start).start, second.start);
+    assert.equal(viewingGuide(pass, glimpse.start).start, glimpse.start);
+    assert.equal(nextWindow([pass], glimpse.start).guide.start, glimpse.start);
+    assert.equal(nextWindow([pass], glimpse.end).guide.start, second.start);
+    assert.deepEqual(topPicks([pass, next], start).map(p => p.start), [next.start, pass.start]);
+  });
+
+  it('flags a brief Sydney window that clears a 20° obstruction', () => {
+    const passes = computePasses(satrec, place('Sydney'), start, 20);
+    const pass = passes.find(p => p.visible && p.visibleDuration < 30);
+    const guide = viewingGuide(pass, start);
+    assert.equal(guide.caution.label, 'Brief');
+    assert.equal(formatDuration(pass.visibleDuration), '16s');
+    assert.equal(formatPeak(guide.best.elevation), '23° peak');
+    assert.equal(nextWindow([pass], start).pass, pass);
+    assert.equal(nextWindow(passes, guide.start).pass, pass);
+    assert.match(createICS(pass, 'Sydney').replaceAll('\r\n ', ''), /less than 30 seconds/);
+  });
+
+  it('ranks practical windows by score without removing difficult passes from the forecast', () => {
+    const candidates = [{ ...grazing, score: 100 }, ...remaining.slice(1)];
+    const original = candidates.slice();
+    const picks = topPicks(candidates, after);
+    assert.equal(picks.length, 3);
+    assert.ok(picks.every(p => !viewingGuide(p, after).caution));
+    assert.ok(picks.every((p, i) => !i || picks[i - 1].score >= p.score));
+    assert.deepEqual(candidates, original);
+    assert.deepEqual(topPicks([grazing], after), [grazing]);
+    assert.deepEqual(topPicks([grazing], grazing.end), []);
   });
 });
 

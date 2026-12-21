@@ -11,7 +11,7 @@ All paths are relative to the repository root. This is a Vite application with n
 | `src/style.css` and `src/sky.css` | Responsive layout, bundled variable fonts, dark palette and interactive sky chart |
 | `src/lib/elements.js` | GP CSV and TLE validation, import, caching, refresh policy and dated fallback |
 | `src/lib/orbit.js` | SGP4 propagation, position, local angles, illumination and revolution estimate |
-| `src/lib/passes.js` and `src/lib/viewing.js` | 72-hour prediction, refined boundaries, clear-sky criteria and observer cues |
+| `src/lib/passes.js` and `src/lib/viewing.js` | 72-hour prediction, refined boundaries, clear-sky criteria, recommendations and observer cues |
 | `src/lib/forecast-runner.js` and `src/lib/forecast-worker.js` | Background prediction, request coalescing and fallback |
 | `src/lib/schedule.js` | Pass list, filters, live countdown, shared-pass selection and dated examples |
 | `src/lib/sky.js`, `sky-chart.js` and `sky-data.js` | Sky playback, touch seeking, projection and astronomical landmarks |

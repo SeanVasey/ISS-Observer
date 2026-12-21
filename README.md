@@ -5,7 +5,7 @@
 </p>
 
 [![CI](https://github.com/SeanVasey/ISS-Observer/actions/workflows/ci.yml/badge.svg)](https://github.com/SeanVasey/ISS-Observer/actions/workflows/ci.yml)
-[![Version](https://img.shields.io/badge/version-2.3.1-ff8b48)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-2.3.2-ff8b48)](CHANGELOG.md)
 [![License](https://img.shields.io/badge/license-MIT-52cca5)](LICENSE)
 
 Follow the International Space Station, find your next visible pass and see where to look in the sky. The globe and map work without an API key, a tile account or WebGL.
@@ -21,11 +21,13 @@ Earth textures adapted from [Solar System Scope](https://www.solarsystemscope.co
 ## Plan a sighting
 
 1. **Choose a location.** Seattle is the starting point. Search 34,301 GeoNames cities offline, paste a latitude and longitude, select **Pick on Earth**, or tap **Use my location**. Keep the browser open for the permission prompt. If an embedded preview blocks location, open the tracker in a full browser. Save frequently used places with the star.
-2. **Set your horizon.** In **Passes**, choose **Visible** and set **Clear sky above** to the lowest height you can see. For a row of trees, try 20°. **Top picks** ranks up to three passes by visible elevation (50%), viewing duration (30%) and darkness (20%).
+2. **Set your horizon.** In **Passes**, choose **Visible** and set **Clear sky above** to the lowest height you can see. For a row of trees, try 20°. The list includes very low and brief opportunities.
 3. **Read the viewing window.** Expand a pass for directions, times and the full elevation curve. Orange marks the part that may be visible. The highest point of the entire flight can occur in Earth’s shadow. Check the time-zone label, especially when planning for another city.
 4. **Open Sky view.** Hold your screen flat with north toward true north. The outer ring is the horizon and the center is overhead. Tap the path or one of the three cues, move the slider or play at 30×. A pass in progress can follow the current time.
 5. **Take it outside.** Export a calendar event with an optional alert. The share dialog previews the coordinates, defaults to a nearby area and lets you omit the name. A shared horizon applies to that link. If you choose **Check clouds**, the tracker asks before requesting a forecast.
 6. **Watch pass.** In Sky view, open a predicted visible pass. The countdown shows how long until the station appears, then follows its position and counts down to the fade. **Red light** tints this screen. **Keep awake** requests up to 15 minutes on supported devices and turns off when you leave, hide the page or reach the end of the viewing window.
+
+**How recommendations work.** The tracker favors the earliest window lasting at least 30 seconds with a peak of 5° or higher. It says **Recommended pass** when an earlier window would be hard to spot. A sighting already in progress takes priority. **Top picks** ranks up to three qualifying passes by visible elevation (50%), viewing duration (30%) and darkness (20%). If all windows are very low or brief, both views still offer them with a warning.
 
 ![Sky view for Seattle showing a northbound landmark, the ISS viewing arc, appearance, highest point and fading cues](docs/assets/sky.jpg)
 
