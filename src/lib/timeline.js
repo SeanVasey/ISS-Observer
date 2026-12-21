@@ -1,3 +1,5 @@
+import { createPlayback } from './playback.js';
+
 const $ = selector => document.querySelector(selector);
 
 export const createTimeline = onChange => {
@@ -7,9 +9,7 @@ export const createTimeline = onChange => {
   const live = $('#live');
   const ticks = $('#ticks');
   const limit = Number(seek.max) * 1000;
-  let offset = 0;
-  let paused = false;
-  let last = Date.now();
+  const clock = createPlayback(limit);
   let lastMinute;
 
   const renderTicks = now => {
@@ -26,55 +26,42 @@ export const createTimeline = onChange => {
     }
     ticks.replaceChildren(...marks);
   };
-  const isLive = () => !paused && offset === 0 && speed.value === '1';
-
-  const sync = () => {
-    last = Date.now();
+  play.onclick = () => {
+    if (clock.paused) clock.play(Number(speed.value), Date.now());
+    else clock.pause();
     onChange();
   };
-  play.onclick = () => {
-    paused = !paused;
-    sync();
-  };
   speed.onchange = () => {
-    paused = false;
-    sync();
+    clock.play(Number(speed.value), Date.now());
+    onChange();
   };
   seek.oninput = () => {
-    offset = Number(seek.value) * 1000;
-    paused = true;
-    sync();
+    clock.seek(Number(seek.value) * 1000);
+    onChange();
   };
   live.onclick = () => {
-    paused = false;
-    offset = 0;
+    clock.reset();
     speed.value = '1';
-    sync();
+    onChange();
   };
   return {
-    get live() { return isLive(); },
+    get live() { return clock.live; },
+    get fast() { return clock.fast; },
     date: (base, replay) => {
-      const now = Date.now();
-      // Offset is relative to an advancing real-time clock or a fixed replay epoch.
-      const rate = (paused ? 0 : Number(speed.value)) - (replay ? 0 : 1);
-      offset += (now - last) * rate;
-      last = now;
-      if (offset > limit) {
-        offset = limit;
-        paused = true;
-      }
-      offset = Math.max(-limit, offset);
-      const date = new Date(base + offset);
-      renderTicks(base);
+      const { cursor, center, offset } = clock.read(base, replay, Date.now());
+      const { paused } = clock;
+      if (clock.live && speed.value !== '1') speed.value = '1';
+      const date = new Date(cursor);
+      renderTicks(center);
       seek.value = Math.round(offset / 1000);
       seek.setAttribute('aria-valuetext', date.toUTCString());
       $('.playhead').style.left = (50 + 50 * offset / limit) + '%';
       play.title = paused ? 'Play' : 'Pause';
       play.setAttribute('aria-label', play.title);
       play.classList.toggle('paused', paused);
-      live.querySelector('span').textContent = replay ? 'Reset' : isLive() ? 'Live' : 'Go live';
+      live.querySelector('span').textContent = replay ? 'Reset' : clock.live ? 'Live' : 'Go live';
       live.title = replay ? 'Restart replay' : 'Return to the current time';
-      live.classList.toggle('active', isLive() && !replay);
+      live.classList.toggle('active', clock.live && !replay);
       return date;
     }
   };

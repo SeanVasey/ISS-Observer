@@ -4,7 +4,7 @@ import { readElements, initialElements, refreshElements } from '../src/lib/eleme
 import { computeGroundTrack, computePosition, getSunSubPoint } from '../src/lib/orbit.js';
 import { computePasses } from '../src/lib/passes.js';
 import { globeProjection, mapProjection, wrap } from '../src/lib/projection.js';
-import { createICS } from '../src/lib/schedule.js';
+import { createICS } from '../src/lib/calendar.js';
 
 const tle = [
   'ISS (ZARYA)',

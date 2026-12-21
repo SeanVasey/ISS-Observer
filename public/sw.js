@@ -1,24 +1,13 @@
-const CACHE_NAME = 'iss-observer-v2.0.0-__ENTRY__';
-const STATIC_ASSETS = [
-  '/index.html',
-  '/manifest.json',
-  '/licenses.txt',
-  '/config.js',
-  '/iss-icon.svg',
-  '/iss-icon-ios.svg',
-  '/apple-touch-icon.png',
-  '/icon-192.png',
-  '/icon-512.png',
-  '/icon-maskable-512.png',
-  '/favicon-96.png',
-  '/favicon-32.png',
-  '/favicon-16.png',
-  /* build assets */
-];
+// Vite fills in a revision of the complete static shell, including HTML,
+// the public configuration, app icons, imagery and lazy modules.
+const CACHE_NAME = 'iss-observer-__REVISION__';
+const STATIC_ASSETS = [/* build assets */];
 
+// Allow existing tabs to finish using their version, including lazy chunks.
+// A failed update must not replace or clear the working offline app.
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(STATIC_ASSETS)));
-  self.skipWaiting();
+  const files = STATIC_ASSETS.map(url => new Request(url, { cache: 'reload' }));
+  event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(files)));
 });
 
 self.addEventListener('activate', event => {
@@ -30,17 +19,32 @@ self.addEventListener('activate', event => {
   })());
 });
 
+const cached = async pathname => {
+  const cache = await caches.open(CACHE_NAME);
+  // Module and stylesheet requests can send Origin unlike the install fetch.
+  // Only these public files are invariant across request headers.
+  return cache.match(pathname, { ignoreVary: true });
+};
+
+const navigate = async request => {
+  try {
+    const response = await fetch(request);
+    if (response.status < 500) return response;
+    return await cached('/index.html') || response;
+  } catch {
+    return await cached('/index.html') || Response.error();
+  }
+};
+
 self.addEventListener('fetch', event => {
   const { request } = event;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin || request.method !== 'GET') return;
 
-  // Cache only the shell, never shared coordinates or geocoder responses.
-  if (request.mode === 'navigate' && !STATIC_ASSETS.includes(url.pathname)) {
-    event.respondWith(fetch(request).catch(() => caches.match('/index.html')));
-  } else if (STATIC_ASSETS.includes(url.pathname)) {
-    // Module and stylesheet requests can send Origin unlike the install fetch.
-    // Only these same-origin public files are invariant across request headers.
-    event.respondWith(caches.match(request, { ignoreVary: true }).then(hit => hit || fetch(request)));
+  // Cache only the shell, never shared observer URLs or provider responses.
+  if (request.mode === 'navigate' && (url.pathname === '/' || url.pathname === '/index.html')) {
+    event.respondWith(navigate(request));
+  } else if (STATIC_ASSETS.includes(url.pathname) && !url.search) {
+    event.respondWith(cached(url.pathname).then(hit => hit || fetch(request)));
   }
 });

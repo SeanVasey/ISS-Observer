@@ -1,26 +1,55 @@
-import { readFile, writeFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { readdir, readFile, writeFile } from 'node:fs/promises';
 import { defineConfig } from 'vite';
+import manifest from './package.json' with { type: 'json' };
+
+const external = ['#wasm-single-thread', '#wasm-multi-thread'];
 
 export default defineConfig({
   server: { port: 3000 },
+  // Only the scalar SGP4 API is used. Avoid building satellite.js bulk
+  // propagation workers before Rollup removes their unused dynamic imports.
+  build: {
+    rollupOptions: {
+      external,
+      output: {
+        manualChunks: { boundaries: ['./src/assets/borders.json'], labels: ['./src/assets/cities.json'] }
+      }
+    }
+  },
+  worker: { rollupOptions: { external } },
   preview: { port: 4173 },
   plugins: [{
+    name: 'observer-version',
+    transformIndexHtml: html => html.replace('__APP_VERSION__', manifest.version)
+  }, {
     name: 'precache-tracker',
     apply: 'build',
     async writeBundle({ dir }, bundle) {
-      const assets = Object.keys(bundle).filter(file => file.startsWith('assets/')).map(file => '/' + file);
+      const assets = Object.keys(bundle).filter(file => file.startsWith('assets/'));
+      const shell = ['index.html', 'licenses.txt', ...(await readdir('public')).filter(file => file !== 'sw.js')];
       const licenses = ['world-atlas', 'topojson-client', 'lucide', '@fontsource-variable/inter',
-        '@fontsource/ibm-plex-mono', 'suncalc', 'satellite.js', '@vercel/analytics'];
+        '@fontsource/ibm-plex-mono', 'satellite.js', '@vercel/analytics'];
       const texts = await Promise.all(licenses.map(async name => {
         const file = name === 'satellite.js' ? 'LICENSE.md' : 'LICENSE';
         return name + '\n' + await readFile('node_modules/' + name + '/' + file, 'utf8');
       }));
+      // The npm astronomy-engine distribution embeds its MIT license.
+      const sky = await readFile('node_modules/astronomy-engine/esm/astronomy.js', 'utf8');
+      texts.push(sky.slice(0, sky.indexOf('*/') + 2));
+      texts.push('Bright Star Catalog JSON\n' + await readFile('docs/licenses/bright-stars.txt', 'utf8'));
+      texts.push('GeoNames city index, compacted and rounded. https://www.geonames.org/ (CC BY 4.0)\n' +
+        'Earth imagery adapted from https://www.solarsystemscope.com/textures/ (CC BY 4.0)\n' +
+        'Optional cloud forecasts rounded from MET Norway data (CC BY 4.0)\n' +
+        'https://creativecommons.org/licenses/by/4.0/');
       await writeFile(dir + '/licenses.txt', texts.join('\n\n'));
       const worker = await readFile('public/sw.js', 'utf8');
-      const entry = Object.values(bundle).find(file => file.isEntry);
+      const files = [...assets, ...shell].sort().map(file => '/' + file);
+      const revision = createHash('sha256').update(JSON.stringify(files)).update(worker);
+      for (const file of shell) revision.update(await readFile(dir + '/' + file));
       await writeFile(dir + '/sw.js', worker
-        .replace('/* build assets */', JSON.stringify(assets).slice(1, -1))
-        .replace('__ENTRY__', entry.fileName));
+        .replace('/* build assets */', JSON.stringify(files).slice(1, -1))
+        .replace('__REVISION__', manifest.version + '-' + revision.digest('hex').slice(0, 16)));
     }
   }]
 });

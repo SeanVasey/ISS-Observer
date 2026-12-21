@@ -1,0 +1,5 @@
+# Optional analysis tools. Not needed to run or build the tracker.
+skyfield==1.55
+numpy==2.3.5
+sgp4==2.27
+jplephem==2.24

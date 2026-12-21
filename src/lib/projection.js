@@ -1,4 +1,4 @@
-import { toRadians } from './format.js';
+import { toDegrees, toRadians } from './format.js';
 
 export const wrap = lon => ((lon % 360 + 540) % 360) - 180;
 export const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
@@ -29,3 +29,40 @@ export const mapProjection = ({ lat, lon }, width, cx, cy) => point => ({
   y: cy - (point.lat - lat) * width / 360,
   visible: true
 });
+
+// Invert the visible surface only. Space outside the limb has no location.
+export const surfacePoint = (camera, { radius, cx, cy, globe }, point) => {
+  const x = (point.x - cx) / radius;
+  const y = (cy - point.y) / radius;
+  if (!globe) {
+    const lat = camera.lat + 180 * y;
+    if (Math.abs(lat) > 90) return null;
+    return { lat, lon: wrap(camera.lon + 180 * x) };
+  }
+  if (x * x + y * y > 1) return null;
+  const z = Math.sqrt(Math.max(0, 1 - x * x - y * y));
+  const phi = toRadians(camera.lat);
+  const north = y * Math.cos(phi) + z * Math.sin(phi);
+  const front = z * Math.cos(phi) - y * Math.sin(phi);
+  return {
+    lat: toDegrees(Math.asin(clamp(north, -1, 1))),
+    lon: wrap(camera.lon + toDegrees(Math.atan2(x, front)))
+  };
+};
+
+// Radius of the surface cap with a line of sight to a satellite at or
+// above the requested elevation. Spherical Earth, no refraction or terrain.
+export const footprint = ({ lat, lon, altitude }, elevation = 0) => {
+  const limit = toRadians(elevation);
+  const arc = Math.acos(6371 / (6371 + altitude) * Math.cos(limit)) - limit;
+  const sinArc = Math.sin(arc), cosArc = Math.cos(arc);
+  const sinLat = Math.sin(toRadians(lat)), cosLat = Math.cos(toRadians(lat));
+  const ring = [];
+  for (let angle = 0; angle <= 360; angle += 2) {
+    const bearing = toRadians(angle);
+    const latitude = Math.asin(clamp(sinLat * cosArc + cosLat * sinArc * Math.cos(bearing), -1, 1));
+    const delta = Math.atan2(Math.sin(bearing) * sinArc * cosLat, cosArc - sinLat * Math.sin(latitude));
+    ring.push({ lat: toDegrees(latitude), lon: wrap(lon + toDegrees(delta)) });
+  }
+  return ring;
+};

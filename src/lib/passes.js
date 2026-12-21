@@ -1,119 +1,120 @@
-import * as satellite from 'satellite.js';
-import sunCalc from 'suncalc';
+import { gstime, propagate } from 'satellite.js';
 import { toDegrees, scorePass, estimateBrightness } from './format.js';
-import { computeLookAngles, isSatSunlit } from './orbit.js';
+import { computeLookAngles, skyPosition } from './orbit.js';
 
-const STEP_MS = 20000;
-const PASS_WINDOW_HOURS = 72;
-const isObserverDark = (date, observer) => {
-  const sunPosition = sunCalc.getPosition(date, observer.lat, observer.lon);
-  const sunAltitude = toDegrees(sunPosition.altitude);
-  return { dark: sunAltitude < -6, altitude: sunAltitude };
+const SEARCH_STEP = 30000;
+const PROFILE_STEP = 5000;
+const WINDOW = 72 * 3600000;
+// A single ISS pass above a sea-level horizon is shorter than this margin.
+const MARGIN = 15 * 60000;
+
+export const visibleAt = (point, minimum = 0) =>
+  point.elevation >= minimum && point.sunAltitude < -6 && point.sunlit;
+
+// Find the final millisecond on the inside of a bracket. Time can run
+// either way, so the same operation works for rise and set.
+const boundary = (inside, outside, test) => {
+  while (Math.abs(outside - inside) > 1) {
+    const middle = Math.floor((inside + outside) / 2);
+    if (test(middle)) inside = middle;
+    else outside = middle;
+  }
+  return inside;
 };
 
-const buildPass = (pass, observer) => {
-  const duration = (pass.end - pass.start) / 1000;
-  const visibleDuration = pass.visibleSegments.reduce((seconds, segment) =>
-    seconds + ((segment.end || pass.end) - segment.start) / 1000, 0);
-  const darkAtPeak = isObserverDark(pass.bestTime || pass.peakTime, observer).altitude;
-  const score = scorePass(pass.visibleElevation, visibleDuration, darkAtPeak);
-  const brightness = estimateBrightness(pass.visibleElevation, darkAtPeak);
+const culmination = (left, right, elevation) => {
+  while (right - left > 20) {
+    const step = Math.floor((right - left) / 3);
+    if (elevation(left + step) > elevation(right - step)) right -= step;
+    else left += step;
+  }
+  return Math.round((left + right) / 2);
+};
+
+// Eclipse, twilight and a blocked horizon may occur in the same sampling
+// interval. Solve each crossing separately before intersecting the windows.
+const viewingWindows = (samples, pointAt, peak, minimum) => {
+  const start = +samples[0].time, end = +samples.at(-1).time;
+  const events = [start, end];
+  const tests = [s => s.sunlit, s => s.sunAltitude < -6];
+  if (minimum > 0) tests.push(s => s.elevation >= minimum);
+  for (let i = 1; i < samples.length; i++) {
+    const a = samples[i - 1], b = samples[i];
+    for (const test of tests) {
+      if (test(a) === test(b)) continue;
+      const [inside, outside] = test(a) ? [a, b] : [b, a];
+      events.push(boundary(+inside.time, +outside.time, ms => test(pointAt(ms))));
+    }
+  }
+  events.sort((a, b) => a - b);
+  const windows = [];
+  for (let i = 1; i < events.length; i++) {
+    const a = events[i - 1], b = events[i];
+    if (a === b || !visibleAt(pointAt(Math.round((a + b) / 2)), minimum)) continue;
+    const from = pointAt(a), to = pointAt(b);
+    const best = peak.time < a ? from : peak.time > b ? to : peak;
+    const midway = pointAt(Math.round((a + b) / 2));
+    windows.push({ start: from.time, end: to.time, from, best, to, midway });
+  }
+  return windows;
+};
+
+const buildPass = (start, middle, end, pointAt, minimum) => {
+  const times = new Set([start, middle, end]);
+  for (let t = start + PROFILE_STEP; t < end; t += PROFILE_STEP) times.add(t);
+  const samples = [...times].sort((a, b) => a - b).map(pointAt);
+  if (samples.some(s => !s)) return null;
+
+  const peak = samples.find(s => +s.time === middle);
+  const visibleSegments = viewingWindows(samples, pointAt, peak, minimum);
+  const best = visibleSegments.reduce((top, segment) =>
+    !top || segment.best.elevation > top.elevation ? segment.best : top, null);
+  const visibleDuration = visibleSegments.reduce((seconds, segment) =>
+    seconds + (segment.end - segment.start) / 1000, 0);
+  const rise = samples[0], set = samples.at(-1);
   return {
-    ...pass,
-    duration,
-    score,
-    brightness
+    start: rise.time, end: set.time,
+    startAz: rise.azimuth, endAz: set.azimuth,
+    peakTime: peak.time, peakAz: peak.azimuth, maxElevation: peak.elevation,
+    duration: (end - start) / 1000,
+    samples, elevations: samples.map(s => s.elevation),
+    visibleSegments, visible: Boolean(best), visibleDuration,
+    bestTime: best?.time, visibleElevation: best?.elevation ?? 0,
+    score: best ? scorePass(best.elevation, visibleDuration, best.sunAltitude) : 0,
+    brightness: best ? estimateBrightness(best.elevation, best.sunAltitude) : null
   };
 };
 
-export const computePasses = (satrec, observer, start = new Date()) => {
+export const computePasses = (satrec, observer, start = new Date(), minimum = 0) => {
   const passes = [];
-  const endTime = new Date(start.getTime() + PASS_WINDOW_HOURS * 3600 * 1000);
-  let currentPass = null;
-  let maxElevation = -90;
-  let peakData = null;
+  const end = +start + WINDOW;
+  const elevation = ms => {
+    const date = new Date(ms);
+    const state = propagate(satrec, date);
+    return state ? toDegrees(computeLookAngles(observer, state.position, gstime(date)).elevation) : -90;
+  };
+  const pointAt = ms => skyPosition(satrec, observer, new Date(ms));
 
-  for (
-    // Include the rise of a pass already in progress.
-    let time = new Date(Math.floor(start.getTime() / STEP_MS) * STEP_MS - 15 * 60000);
-    time <= endTime;
-    time = new Date(time.getTime() + STEP_MS)
-  ) {
-    const { position } = satellite.propagate(satrec, time);
-    if (!position) {
-      continue;
-    }
-    const gmst = satellite.gstime(time);
-    const lookAngles = computeLookAngles(observer, position, gmst);
-    const elevationDeg = toDegrees(lookAngles.elevation);
-    const azimuthDeg = (toDegrees(lookAngles.azimuth) + 360) % 360;
-
-    if (elevationDeg > 0 && !currentPass) {
-      currentPass = {
-        start: new Date(time),
-        startAz: azimuthDeg,
-        maxElevation: elevationDeg,
-        peakTime: new Date(time),
-        peakAz: azimuthDeg,
-        end: null,
-        endAz: null,
-        visible: false,
-        visibleElevation: 0,
-        elevations: [],
-        visibleSegments: []
-      };
-      maxElevation = elevationDeg;
-      peakData = { time: new Date(time), az: azimuthDeg };
-    }
-
-    if (currentPass) {
-      if (elevationDeg > maxElevation) {
-        maxElevation = elevationDeg;
-        peakData = { time: new Date(time), az: azimuthDeg };
-      }
-
-      currentPass.elevations.push(Math.max(0, elevationDeg));
-      const sunlit = isSatSunlit(position, time);
-      const { dark } = isObserverDark(time, observer);
-      if (elevationDeg > 0 && sunlit && dark) {
-        currentPass.visible = true;
-        if (elevationDeg > currentPass.visibleElevation) {
-          currentPass.bestTime = new Date(time);
-          currentPass.visibleElevation = elevationDeg;
-        }
-        const lastSegment = currentPass.visibleSegments.at(-1);
-        if (!lastSegment || lastSegment.end) {
-          currentPass.visibleSegments.push({ start: new Date(time), end: null });
-        }
-      } else if (currentPass.visibleSegments.length) {
-        const lastSegment = currentPass.visibleSegments.at(-1);
-        if (lastSegment && !lastSegment.end) {
-          lastSegment.end = new Date(time);
+  // Locate maxima even for grazing passes that fit between two coarse
+  // samples. Use UTC-aligned brackets so a recalculation keeps the same IDs.
+  const first = Math.floor((+start - MARGIN) / SEARCH_STEP) * SEARCH_STEP;
+  let previous = elevation(first - SEARCH_STEP), current = elevation(first);
+  for (let t = first; t <= end + MARGIN; t += SEARCH_STEP) {
+    const next = elevation(t + SEARCH_STEP);
+    if (current > -1 && current >= previous && current > next) {
+      const middle = culmination(t - SEARCH_STEP, t + SEARCH_STEP, elevation);
+      const above = ms => elevation(ms) >= 0;
+      if (above(middle)) {
+        const rise = boundary(middle, middle - MARGIN, above);
+        const set = boundary(middle, middle + MARGIN, above);
+        if (set > start && rise < end && set > rise) {
+          const pass = buildPass(rise, middle, set, pointAt, minimum);
+          if (pass) passes.push(pass);
         }
       }
-
-      if (elevationDeg <= 0) {
-        currentPass.end = new Date(time);
-        currentPass.endAz = azimuthDeg;
-        currentPass.maxElevation = maxElevation;
-        currentPass.peakTime = peakData.time;
-        currentPass.peakAz = peakData.az;
-        if (currentPass.end > start) passes.push(buildPass(currentPass, observer));
-        currentPass = null;
-        maxElevation = -90;
-        peakData = null;
-      }
     }
+    previous = current;
+    current = next;
   }
-
-  if (currentPass) {
-    currentPass.end = new Date(endTime);
-    currentPass.endAz = currentPass.endAz ?? currentPass.startAz;
-    currentPass.maxElevation = maxElevation;
-    currentPass.peakTime = peakData?.time ?? currentPass.start;
-    currentPass.peakAz = peakData?.az ?? currentPass.startAz;
-    if (currentPass.end > start) passes.push(buildPass(currentPass, observer));
-  }
-
   return passes;
 };

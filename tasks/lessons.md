@@ -27,3 +27,11 @@ Accumulated patterns from corrections and mistakes. Review at session start.
 ## Offline asset requests
 
 - Module and stylesheet requests can include an Origin header that was absent during precaching. For the explicit list of same-origin public assets, matching without Vary allows an offline reload. Test by turning off networking and reloading the production build in a browser.
+
+## Field testing
+
+- Check both the full geometric pass and the portion that is sunlit while the observer is in darkness. A high peak can be invisible. Keep the search margin on both sides of the forecast.
+- Test a globe camera during fast playback at phone widths and high zoom. A mathematically visible marker can sit beneath the map controls.
+- Verify the downloaded artifact anonymously as well as testing the signed-in deployment. A healthy server response inside the build environment does not establish that a reviewer can cross an access gateway.
+- Hold several tabs open during service-worker updates. A failed precache must preserve the working version and an older client can still need a lazy module.
+- Set the release version in package.json and its lockfile, then update the README and changelog. Vite writes the same version into the page and service worker.

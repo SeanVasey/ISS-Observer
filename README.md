@@ -1,69 +1,101 @@
 # ISS Observer — VASEY/SPACE
 
 <p align="center">
-  <img src="public/iss-icon-ios.svg" alt="ISS Observer station, lens and orbit" width="112" />
+  <img src="public/iss-icon-ios.svg" alt="ISS Observer, a station with a central viewing port and an orange orbit" width="108" />
 </p>
 
 [![CI](https://github.com/SeanVasey/ISS-Observer/actions/workflows/ci.yml/badge.svg)](https://github.com/SeanVasey/ISS-Observer/actions/workflows/ci.yml)
-[![Version](https://img.shields.io/badge/version-2.0.0-ff8b48)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-2.1.0-ff8b48)](CHANGELOG.md)
 [![License](https://img.shields.io/badge/license-MIT-52cca5)](LICENSE)
 
-Follow the International Space Station around Earth, explore its orbit and plan when to look up from your location. Both Earth views run without API keys, external tiles or WebGL.
+Follow the International Space Station, find your next visible pass and see where to look in the sky. The globe and map work without an API key, a tile account or WebGL.
 
-![Tracker showing the ISS above the Pacific, the past and predicted orbit, a visibility countdown and the playback timeline](docs/assets/tracker.png)
+[Offline tracker and icons](docs/downloads/ISS-Observer-Offline.zip) · [Map](docs/assets/map.jpg) · [Pass planner](docs/assets/passes.jpg) · [Phone layout](docs/assets/mobile.jpg) · [Icon collection](docs/brand/README.md) · [Research](docs/RESEARCH.md)
 
-Earth textures adapted from [Solar System Scope](https://www.solarsystemscope.com/textures/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+![The ISS above the South Pacific, with a globe, track, telemetry, pass countdown and time ruler](docs/assets/tracker.png)
 
-## Explore
+Earth textures adapted from [Solar System Scope](https://www.solarsystemscope.com/textures/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The screenshots use a fixed December 2026 orbit and clock.
 
-- **Tracker** opens on the globe. Switch to **2D Map** for the ground track. The orange line shows the previous 47 minutes and the dashed line shows the following 47 minutes. Drag or use the arrow keys to explore. Pinch, use the wheel or press plus and minus to zoom. Home follows the ISS.
-- **Map layers** controls the orbit, cloud texture, day and night shading, borders and city labels. The globe starts with studio lighting for readability. The map uses solar shading by default.
-- **Playback** pauses or accelerates the simulation up to 300×. Drag the timeline to explore 90 minutes either side of now. **Go live** restores the current clock. Pass predictions always use the current time.
-- **Observer location** accepts city suggestions, online searches, coordinates or your browser's location with permission. Seattle is the starting location. Saved locations stay on this device. Shared links include coordinates to four decimal places.
-- **Passes** shows the next 72 hours in your device's time zone. Expand a pass for its elevation profile, visible interval, viewing directions, calendar file and share link. **Top picks** ranks up to three passes using visible elevation (50%), visible duration (30%) and darkness (20%).
-- **About** shows the source and date of the orbital elements. **Settings** stores units, refresh interval, time format and the preferred Earth view.
+## Plan a sighting
 
-## Run locally
+1. **Choose a location.** Seattle is the starting point. Search 34,301 GeoNames cities offline, paste a latitude and longitude, select **Pick on Earth**, or allow device location. Save frequently used places with the star.
+2. **Set your horizon.** In **Passes**, choose **Visible** and set **Clear sky above** to the lowest height you can see. For a row of trees, try 20°. **Top picks** ranks up to three passes by visible elevation (50%), viewing duration (30%) and darkness (20%).
+3. **Read the viewing window.** Expand a pass for directions, times and the full elevation curve. Orange marks the part that may be visible. The highest point of the entire flight can occur in Earth’s shadow. Check the time-zone label, especially when planning for another city.
+4. **Open Sky view.** Hold your screen flat with north toward true north. The outer ring is the horizon and the center is overhead. Tap the path or one of the three cues, move the slider or play at 30×. A pass in progress can follow the current time.
+5. **Take it outside.** Export a calendar event with an optional alert. The share dialog previews the coordinates, defaults to a nearby area and lets you omit the name. A shared horizon applies to that link. If you choose **Check clouds**, the tracker asks before requesting a forecast.
 
-Use Node.js 22.12+ and npm. Node.js 20.19+ in the 20.x line also works.
+![Sky view for Seattle showing a northbound landmark, the ISS viewing arc, appearance, highest point and fading cues](docs/assets/sky.jpg)
+
+[Sky view on a phone](docs/assets/mobile-sky.jpg) · [Why Seattle’s 73° pass can be visible only below 10°](docs/RESEARCH.md#what-to-show-an-observer)
+
+## Explore the orbit
+
+| Control | What it does |
+| --- | --- |
+| **3D Globe** and **2D Map** | Show a rotating orthographic Earth with orbital altitude or the matching flat ground track. Orange traces the past 47 minutes and a dashed line covers the next 47. |
+| Station and observer markers | Select the ISS for its ground region, range, direction and elevation. Select the blue pin to change your observing location. |
+| Pan and zoom | Drag, pinch, use the wheel, or focus the view and use arrow keys and plus/minus. Home follows the ISS. When picking a spot, Enter chooses the crosshair and Escape cancels. |
+| Map layers | Choose orbital path, day and night, cloud texture, borders and cities, or line of sight at your viewing limit. The sight line includes daylight. Each view remembers its own layers. |
+| Time ruler | Explore 90 minutes either side of now. Pause or play up to 300×. **Go live** restores the current time. The pass planner keeps its own clock. |
+| Settings | Pick metric or imperial units, 12/24-hour time, observer/device/UTC time zone, elevation limit, calendar alert, position interval and initial view. |
+
+## Use it offline
+
+Download the [single-file edition](docs/downloads/ISS-Observer-Offline.zip), extract the archive and open **ISS-Observer.html** in a recent desktop browser. It contains the Earth, city and star data and works without a server. The archive includes the icon kit. Online search, cloud forecasts, automatic orbit downloads and link sharing are omitted in this edition.
+
+A hosted production build can also be installed. Give the service worker time to finish its first download before going offline. **About** lists the orbit source and epoch. In either edition, **Import file** accepts one recent ISS GP CSV or two-line element set (TLE), with or without a name line. The file is read locally.
+
+**Live** means an estimate for the present time from recently checked elements. **Estimated** indicates a local import, a failed or pending refresh, or an orbit over three days old. Beyond seven days, the tracker switches to dated **Replay**. Current predictions stop. **Explore example** lets you inspect 72 hours from the saved epoch, with calendar, sharing and weather actions disabled. Update the orbit before planning a real sighting.
+
+## Development
+
+Use Node.js 22.12+ and npm. The Node.js 20.x line is supported from 20.19. No keys or credentials are required.
 
 ```sh
 npm ci
 npm run dev
 ```
 
-Open [localhost on port 3000](http://localhost:3000). The tracker needs no credentials. To identify a production deployment to Nominatim, configure the optional contact email in [public/config.js](public/config.js). The email is public. See the [Nominatim usage policy](https://operations.osmfoundation.org/policies/nominatim/).
+Open [localhost on port 3000](http://localhost:3000). Vite builds native JavaScript modules, Canvas 2D projections, a raster worker and an orbit prediction worker. A main-thread fallback supports browsers without worker capabilities. The sky module and city index load on demand. See the [repository manifest](docs/MANIFEST.md) for the source layout.
 
-## Verify and build
+### Verify and build
 
 ```sh
 npm run lint
 npm test
+npm run test:reference
 npm audit --audit-level=high
-npm run build
+npm run build:offline
 npx playwright install chromium
 npm run test:browser
+npm run test:offline
 npm run preview
 ```
 
-The browser test launches its own Vite preview. Set `CHROMIUM_PATH` to use an installed Chromium executable. The test covers both Earth views with WebGL disabled, touch and keyboard interaction, pass sharing, calendar export, saved preferences, unavailable imagery, offline reload and expired elements.
+- `npm run build` generates the hosted version in `dist/`. `npm run build:offline` also packages `artifacts/ISS-Observer.html`.
+- `npm run test:reference` compares the forecast with frozen Skyfield results for 12 locations. The [research notes](docs/RESEARCH.md) include the comparisons, limitations, provider policies and reproduction steps.
+- Browser tests use local provider fixtures. Set `CHROMIUM_PATH` to use an installed Chromium. With the appropriate Playwright browser installed, run `TEST_BROWSER=firefox node scripts/field-smoke.mjs` or substitute `webkit`. The same selector works with `npm run test:offline`.
+- `npm run icons` regenerates the [app artwork and colorways](docs/brand/README.md) from [one transparent SVG](public/iss-icon.svg).
 
-Use `npm run icons` after editing [the master mark](public/iss-icon.svg). It regenerates the install icons, favicons, SVG colorways and the 1024 px tile. [Download the icon variants](docs/brand/README.md).
+### Sources and limitations
 
-## Sources and accuracy
-
-| Layer | Method and limitations |
+| Layer | Model |
 | --- | --- |
-| ISS position | [CelesTrak NORAD 25544](https://celestrak.org/NORAD/elements/gp.php?CATNR=25544&FORMAT=TLE) supplies two-line elements. [Where the ISS at?](https://api.wheretheiss.at/v1/satellites/25544/tles) is the fallback. The app validates the satellite number, checksums and propagation before replacing a record. Normal refresh is every 12 hours. |
-| Calculations | satellite.js runs SGP4 locally. The display shows estimated geodetic coordinates in degrees, height in km or miles and inertial speed in km/h or mph. The orbit count extrapolates from the element set's epoch and mean motion. Maneuvers can change the actual track. |
-| Viewing windows | Predictions sample every 20 seconds. The station must be above the horizon, outside Earth's cylindrical shadow and the observer's sun below −6°. SunCalc supplies local solar elevation. Weather, terrain and obstructions can still limit visibility. |
-| Earth | Canvas 2D renders an orthographic sphere and an equirectangular map from the same local textures. North points up, east is positive and ±180° is the texture seam. The flat view stretches high latitudes. The globe hides points behind Earth and accounts for orbital altitude. Station and observer symbols keep their screen size. Clouds and background stars are illustrative. |
-| Places | Natural Earth supplies local city suggestions and approximate borders. Only submitted place searches contact [Nominatim](https://nominatim.org/), limited to one request per second per tab. |
+| Orbit | [CelesTrak GP](https://celestrak.org/NORAD/documentation/gp-data-formats.php) CSV with OMM-compatible fields for catalog 25544, with [Where the ISS at?](https://wheretheiss.at/w/developer) TLE fallback. Records must pass identity, epoch, format and propagation checks. |
+| Position | satellite.js runs SGP4 locally. The display shows geodetic position, height, inertial speed and estimated revolutions counted at ascending nodes. Maneuvers can change a forecast. |
+| Visibility | The station must clear the selected elevation with less than half the Sun eclipsed from the ISS. The observer’s Sun must be below −6°. Calculations assume sea level, no atmospheric refraction and clear skies. |
+| Earth | North points up. East longitude is positive. Flat maps stretch high latitudes. The globe starts with studio lighting. **Day and night** uses the simulated Sun. The cloud texture and tracker star field are illustrative. |
+| Sky | Astronomy Engine places the Sun, Moon, Venus, Jupiter and 1,630 catalog stars. Direction and elevation are available as text. Clouds, obstacles, glare and light pollution can still obscure a sighting. |
 
-Production builds include a service worker that precaches the app, fonts, icons and imagery. After installation, a reload works offline. The app uses cached or bundled orbital elements if updates fail. Positions are labeled **Estimated** if a refresh fails or the elements are older than three days. Elements over seven days from the device clock are used only for a dated **Replay** at their epoch. Current forecasts are disabled until a fresh record arrives.
+### Deploy and configure
 
-## Deployment and contributions
+Serve `dist/` at the root of an HTTPS site. [Vercel configuration](vercel.json) supplies build and caching settings. [Environment notes](.env.example) cover the optional analytics integration. Client configuration is public.
 
-Deploy the Vite `dist/` directory at the root of an HTTPS site. [Vercel configuration](vercel.json) supplies the build command, security headers and asset caching. The analytics client is enabled when `VITE_VERCEL_ENV` equals `production`.
+- Use [public/config.js](public/config.js) to set a shared `elementsUrl` for a busier deployment. The default client checks every 12 hours while open, with a two-hour minimum and automatic pause for primary HTTP errors. Independent visitors need a coordinated cache to share a provider quota.
+- City suggestions run locally. Only an explicit **Search online** action sends a query to the configured Nominatim-compatible endpoint. Follow the [public service policy](https://operations.osmfoundation.org/policies/nominatim/) or set `geocoder` to an empty string.
+- MET Norway receives the rounded 0.1° location and IP only on an explicit forecast request. Results are reused for at least three hours. Set `weather: false` to turn off the option.
+- Location, favorites and settings use browser storage. Shared URLs contain the chosen coordinates and can appear in server logs. Review the location before copying a link.
 
-See the [repository manifest](docs/MANIFEST.md), [changelog](CHANGELOG.md), [asset licenses](ASSETS_LICENSE.md), [security guidance](SECURITY.md) and [code of conduct](CODE_OF_CONDUCT.md). Submit changes on a feature branch with the checks above passing. Code and original illustrations use the [MIT license](LICENSE).
+## Contributing
+
+Use a feature branch and run the checks above. See the [changelog](CHANGELOG.md), [asset licenses](ASSETS_LICENSE.md), [security guidance](SECURITY.md) and [code of conduct](CODE_OF_CONDUCT.md). Original code and artwork use the [MIT license](LICENSE).

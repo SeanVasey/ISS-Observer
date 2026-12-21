@@ -1,65 +1,54 @@
-# Repository Manifest
+# Repository manifest
 
-## Source
+All paths are relative to the repository root. This is a Vite application with native JavaScript modules. Production files are generated into `dist/`. The single-file build is written to `artifacts/`. Both directories are ignored by Git.
 
-- `index.html` — App shell with PWA meta tags and ISS Observer UI.
-- `src/main.js` — App bootstrap, state management, UI wiring, and visualization.
-- `src/style.css` — Dark tracking interface and responsive layout.
-- `src/lib/format.js` — Formatting helpers, scoring, and brightness estimation.
-- `src/lib/orbit.js` — SGP4 propagation, sun position, and sunlight detection.
-- `src/lib/passes.js` — 72-hour pass prediction and visibility analysis.
-- `src/lib/share.js` — Share link build/parse helpers and shared-pass matching.
-- `src/lib/elements.js` — ISS element validation, refresh and replay.
-- `src/lib/earth.js`, `projection.js` and `view.js` — Canvas textures, projections, paths, markers and input.
-- `src/lib/timeline.js` — Playback, scrubbing and time ruler.
-- `src/lib/schedule.js` and `location.js` — Pass interface, calendar export and observer selection.
-- `src/assets/` — Bundled Earth, cloud and night textures, local city coordinates and SVG illustrations.
+## Application
 
-## Public Assets
+| Path | Responsibility |
+| --- | --- |
+| `index.html` | Application shell, accessible controls, main views and dialogs |
+| `src/main.js` | Navigation, settings, orbit lifecycle, telemetry and UI transitions |
+| `src/style.css` and `src/sky.css` | Responsive layout, dark palette and interactive sky chart |
+| `src/lib/elements.js` | GP CSV and TLE validation, import, caching, refresh policy and dated fallback |
+| `src/lib/orbit.js` | SGP4 propagation, position, local angles, illumination and revolution estimate |
+| `src/lib/passes.js` and `src/lib/viewing.js` | 72-hour prediction, refined boundaries, clear-sky criteria and observer cues |
+| `src/lib/forecast-runner.js` and `src/lib/forecast-worker.js` | Background prediction, request coalescing and fallback |
+| `src/lib/schedule.js` | Pass list, filters, live countdown, shared-pass selection and dated examples |
+| `src/lib/sky.js`, `sky-chart.js` and `sky-data.js` | Sky playback, touch seeking, projection and astronomical landmarks |
+| `src/lib/earth.js`, `paint-worker.js`, `texture.js` and `raster.js` | Lazy loading, optional OffscreenCanvas, pixel packing, projection and shading |
+| `src/lib/projection.js` and `src/lib/camera.js` | Forward and inverse transforms, zoom anchoring, framing and line of sight |
+| `src/lib/view.js`, `map-labels.js` and `regions.js` | Earth interaction, overlays, label placement, fallback geography and ground regions |
+| `src/lib/timeline.js` and `src/lib/playback.js` | Time ruler and independent live, paused and accelerated states |
+| `src/lib/location.js`, `gazetteer.js` and `storage.js` | Location dialog, local suggestions, saved places and storage fallback |
+| `src/lib/clouds.js` and `src/lib/conditions.js` | Opt-in weather request, rounded cache cells and display |
+| `src/lib/share.js` and `src/lib/calendar.js` | Share review, coordinate precision, pass matching and calendar exports |
+| `src/lib/format.js` | Units, times, time zones, compass headings and scores |
 
-- `public/config.js` — Runtime configuration (Nominatim email).
-- `public/manifest.json` — PWA web app manifest.
-- `public/sw.js` — Service worker for offline caching.
-- `public/iss-icon.svg` — Transparent station and orbit logo in the header, master for the full icon set.
-- `docs/brand/` — Light and dark SVG marks, 1024 px artwork and usage notes.
-- `public/iss-icon-ios.svg` — Rounded app tile generated from the transparent mark.
-- `public/apple-touch-icon.png` — 180×180 iOS Home Screen icon (rasterized from `iss-icon-ios.svg`).
-- `public/icon-192.png`, `public/icon-512.png` — PWA install icons (`purpose: any`).
-- `public/icon-maskable-512.png` — 512×512 safe-zone-padded maskable PWA icon.
-- `public/favicon-16.png`, `public/favicon-32.png`, `public/favicon-96.png` — PNG favicons.
+## Data and artwork
 
-## Testing
+- `src/assets/earth.webp`, `lights.webp` and `clouds.webp` are the bundled Earth textures. `station.svg` and `dusk.svg` are original illustrations.
+- `src/assets/borders.json` and `marine.json` describe approximate regions. `cities.json` supplies map labels and a compact search fallback. `places.json` adds time zones and wider city coverage. `stars.json` is the local sky catalog.
+- `scripts/generate-borders.mjs`, `generate-marine.py`, `generate-places.mjs` and `generate-stars.mjs` rebuild these snapshots from [the documented sources](../ASSETS_LICENSE.md).
+- `public/iss-icon.svg` is the transparent master. `scripts/generate-icons.mjs` generates the rounded SVG, Apple touch icon, maskable tile, installed-app PNGs, favicons and [brand assets](brand/README.md).
+- `docs/licenses/bright-stars.txt` and notices collected at build time supply the third-party credits.
 
-- `tests/format.test.js` — Unit tests for format helpers (Node.js native test runner).
-- `tests/share.test.js` — Unit tests for share link helpers and shared-pass matching.
-- `tests/tracking.test.js` — Earth coordinates, ISS elements, pass windows and calendar tests.
-- `scripts/smoke.mjs` — Playwright production and offline tests.
+## Build and hosting
 
-## Infrastructure
+- `public/config.js` has the public endpoint and weather options. `.env.example` documents the optional production analytics setting.
+- `public/manifest.json` defines install icons and shortcuts. `public/sw.js` is the service worker template. `vite.config.js` injects the app version, static file list, notices and cache revision.
+- `scripts/package-offline.mjs` produces the single-file tracker from the Vite build. [The dated download](downloads/ISS-Observer-Offline.zip) includes a standalone preview, icon kit and instructions.
+- `scripts/build.mjs` and `scripts/serve.mjs` retain the original entry points using Vite. `vercel.json` configures the production build, response headers and routing.
+- `package.json`, `package-lock.json`, `.editorconfig` and `.gitignore` define tooling and repository conventions.
 
-- `vite.config.js` — Vite bundler configuration, asset precaching and license notices.
-- `vercel.json` — Vercel deployment, headers, and SPA rewrites.
-- `.github/workflows/ci.yml` — CI pipeline (install → lint, test, build, audit and browser tests).
-- `scripts/lint.mjs` — Syntax lint (`node --check`).
-- `scripts/generate-icons.mjs` — Rasterizes `public/iss-icon-ios.svg` into all app-icon/favicon PNG sizes via headless Chromium.
-- `scripts/build.mjs` — Legacy static build packaging.
-- `scripts/serve.mjs` — Legacy local dev server.
-- `.editorconfig`, `.gitignore`, `.env.example` — Repo hygiene.
+## Verification
 
-## Task Tracking
+- `tests/` contains Node test suites for orbital data, projection, camera behavior, time controls, viewing windows, forecasts, calendar, weather, city search and sharing. `tests/fixtures/iss.csv` matches the research TLE.
+- `scripts/research/` contains the input case, independent Python calculations, frozen references and JavaScript comparisons for both satellite passes and sky landmarks. [The research report](RESEARCH.md) explains the methods and limits.
+- `scripts/smoke.mjs` checks the production app, offline cache, touch input and degraded operation. `scripts/field-smoke.mjs` exercises the full planning flow. `scripts/offline-smoke.mjs` tests the downloadable file with networking disabled.
+- `scripts/lint.mjs` checks module syntax. `.github/workflows/ci.yml` runs the release checks on pull requests and pushes to main.
 
-- `tasks/todo.md` — Active task plan with checkable items, updated per session.
-- `tasks/lessons.md` — Accumulated patterns from corrections and mistakes.
+## Project notes
 
-## Documentation
-
-- `docs/assets/tracker.png` — Production tracker screenshot.
-
-- `CLAUDE.md` — AI assistant engineering guidelines and project context.
-- `README.md` — Product overview, setup, and deployment.
-- `CHANGELOG.md` — Version history.
-- `SECURITY.md` — Vulnerability reporting.
-- `CODE_OF_CONDUCT.md` — Community guidelines.
-- `ASSETS_LICENSE.md` — Third-party asset attribution.
-- `docs/assets/iss-tracker-hero.svg` — Promotional hero artwork.
-- `docs/assets/iss-tracker-ui.svg` — UI preview placeholder.
+- [README](../README.md), [changelog](../CHANGELOG.md), [asset credits](../ASSETS_LICENSE.md) and [license](../LICENSE)
+- [Tracker](assets/tracker.png), [map](assets/map.jpg), [passes](assets/passes.jpg), [sky](assets/sky.jpg), [phone tracker](assets/mobile.jpg) and [phone sky](assets/mobile-sky.jpg) screenshots
+- [Security reporting](../SECURITY.md), [code of conduct](../CODE_OF_CONDUCT.md), [engineering notes](../CLAUDE.md), [task history](../tasks/todo.md) and [lessons](../tasks/lessons.md)

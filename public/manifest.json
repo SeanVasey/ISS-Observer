@@ -7,6 +7,10 @@
   "background_color": "#070a10",
   "theme_color": "#070a10",
   "categories": ["education", "utilities"],
+  "shortcuts": [
+    { "name": "Upcoming passes", "url": "/#passes", "description": "Plan your next ISS sighting" },
+    { "name": "Sky view", "url": "/#sky", "description": "See the station’s path in your sky" }
+  ],
   "icons": [
     {
       "src": "/favicon-96.png",

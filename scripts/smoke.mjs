@@ -1,6 +1,7 @@
 // Run against a production build so the service worker and local imagery
 // are included. Fix time relative to the bundled elements for repeatability.
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
 import { preview } from 'vite';
 import { initialElements } from '../src/lib/elements.js';
@@ -86,9 +87,17 @@ try {
     page.waitForEvent('download'), page.click('details[open] [data-download]')
   ]);
   assert.match(file.suggestedFilename(), /\.ics$/);
+  const chunks = [];
+  for await (const chunk of await file.createReadStream()) chunks.push(chunk);
+  assert.match(Buffer.concat(chunks).toString(), /BEGIN:VEVENT[\s\S]+DTSTART:[0-9]+T[0-9]+Z[\s\S]+END:VEVENT/);
   await page.click('details[open] [data-share]');
+  assert.equal(await page.textContent('#share-point'), '47.6°, -122.3°');
+  await page.selectOption('#share-precision', 'precise');
+  assert.equal(await page.textContent('#share-point'), '47.6062°, -122.3321°');
+  await page.click('#share-copy');
   const shared = await page.evaluate(() => navigator.clipboard.readText());
   assert.match(shared, /pass=/);
+  assert.equal(new URL(shared).searchParams.get('lat'), '47.6062');
   await page.click('[data-filter="best"]');
   assert.ok((await page.locator('details').count()) <= 3);
 
@@ -119,11 +128,54 @@ try {
   assert.match(await page.textContent('#velocity'), /mph/);
   await page.click('[data-mode="map"]');
   await assertEarth();
+  // The sky module has never been loaded in this context. Opening Sky
+  // view for the first time without a network still shows reference stars.
+  await page.click('nav a[href="#sky"]');
+  await page.waitForSelector('#moon');
+  await page.click('nav a[href="#tracker"]');
   await page.clock.setFixedTime(initialElements().epoch + 86400000 * 10);
   await page.reload();
   await page.waitForSelector('#viewport.ready');
   assert.equal(await page.textContent('#status'), 'Replay');
+  assert.match(await page.textContent('#utc'), /\d{4} /);
   assert.equal(await page.locator('#schedule details').count(), 0);
+  await page.click('#next');
+  await page.click('#example-start');
+  await page.waitForSelector('#schedule summary');
+  assert.equal(await page.textContent('#pass-title'), 'Example passes');
+  assert.equal(await page.isVisible('#forecast-toggle'), false);
+  await page.locator('#schedule summary').first().click();
+  assert.equal(await page.isVisible('details[open] [data-download]'), false);
+  assert.equal(await page.isVisible('details[open] [data-share]'), false);
+  await page.click('details[open] [data-sky]');
+  await page.waitForSelector('#moon');
+  assert.match(await page.textContent('#example-banner p'), /Example based on the orbit/);
+  for (const id of ['sky-calendar', 'sky-share', 'sky-clouds', 'sky-follow']) {
+    assert.equal(await page.isVisible('#' + id), false);
+  }
+  await page.click('nav a[href="#tracker"]');
+  // An observer can restore current predictions offline with a recent
+  // record. Use a synthetic epoch solely to exercise the expiry transition.
+  await page.click('#status');
+  const load = text => page.setInputFiles('#orbit-file', {
+    name: 'iss.csv', mimeType: 'text/csv', buffer: Buffer.from(text)
+  });
+  await load('wrong file');
+  await page.waitForFunction(() => document.querySelector('#source').textContent.includes('Could not import'));
+  assert.equal(await page.textContent('#status'), 'Replay');
+  const sample = await readFile(new URL('../tests/fixtures/iss.csv', import.meta.url), 'utf8');
+  const stamp = new Date(initialElements().epoch + 86400000 * 9).toISOString().slice(0, -1);
+  await load(sample.replace(/\d{4}-\d\d-\d\dT[\d:.]+/, stamp));
+  await page.waitForFunction(() => document.querySelector('#source').textContent.includes('Imported orbit file'));
+  assert.equal(await page.textContent('#status'), 'Estimated');
+  await page.click('#about-done');
+  await page.click('#next');
+  await page.waitForSelector('details[open]');
+  assert.equal(await page.isVisible('#example-banner'), false);
+  assert.equal(await page.textContent('#pass-title'), 'Upcoming passes');
+  await page.reload();
+  await page.waitForSelector('details');
+  assert.match(await page.textContent('#source'), /Imported orbit file/);
   // A fresh install must still draw the vector Earth if textures fail.
   const mobile = await browser.newContext({
     serviceWorkers: 'block', hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 }
@@ -135,6 +187,7 @@ try {
     if (!request.startsWith(url) || request.endsWith('.webp')) return route.abort();
     return route.continue();
   });
+  await phone.addInitScript(() => { window.Worker = undefined; });
   await phone.goto(url);
   await phone.waitForSelector('#viewport.ready');
   assert.ok(await phone.isDisabled('[data-layer="clouds"]'));

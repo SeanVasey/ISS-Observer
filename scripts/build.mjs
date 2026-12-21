@@ -1,24 +1,6 @@
-import { cp, mkdir, rm } from 'node:fs/promises';
+// Keep the original command usable. Vite resolves module imports, workers,
+// license notices and the offline asset manifest in one production build.
 import { fileURLToPath } from 'node:url';
-import { join } from 'node:path';
+import { build } from 'vite';
 
-const root = fileURLToPath(new URL('..', import.meta.url));
-const dist = join(root, 'dist');
-
-await rm(dist, { recursive: true, force: true });
-await mkdir(dist, { recursive: true });
-
-const copyTargets = ['index.html', 'src', 'public'];
-
-for (const target of copyTargets) {
-  const source = join(root, target);
-  try {
-    await cp(source, join(dist, target), { recursive: true });
-  } catch (error) {
-    if (error.code !== 'ENOENT') {
-      throw error;
-    }
-  }
-}
-
-console.log('Build complete: dist/');
+await build({ root: fileURLToPath(new URL('..', import.meta.url)) });

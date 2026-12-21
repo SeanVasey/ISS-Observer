@@ -1,141 +1,156 @@
-import { createElement, CalendarPlus, ChevronDown, Share2 } from 'lucide';
-import { formatAzimuth, formatDateTime, formatDuration, formatTime, azimuthToCompass } from './format.js';
-import { computePasses } from './passes.js';
-import { buildShareParams, findSharedPass } from './share.js';
+import { createElement, CalendarPlus, ChevronDown, Share2, Telescope } from 'lucide';
+import { azimuthToCompass, displayZone, formatDateTime, formatDuration, formatTime, validZone, zoneLabel } from './format.js';
+import { createForecastRunner } from './forecast-runner.js';
+import { skyPosition } from './orbit.js';
+import { direction, guideSteps, nextWindow, viewingGuide, viewingReason } from './viewing.js';
+import { sharePass, findSharedPass } from './share.js';
+import { downloadPass } from './calendar.js';
+import { createConditions } from './conditions.js';
+import { createSky } from './sky.js';
 
 const $ = selector => document.querySelector(selector);
-const pad = number => String(number).padStart(2, '0');
-const icsDate = date => date.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
-const escapeText = text => text.replace(/[\\;,]/g, '\\$&').replace(/[\r\n]+/g, ' ');
+const buttonSelectors = ['[data-sky]', '[data-download]', '[data-share]'];
+const pad = n => String(n).padStart(2, '0');
 
-export const createICS = (pass, name) => [
-  'BEGIN:VCALENDAR',
-  'VERSION:2.0',
-  'PRODID:-//VASEY/SPACE//ISS Observer//EN',
-  'BEGIN:VEVENT',
-  `UID:iss-${+pass.start}@iss-observer`,
-  `DTSTAMP:${icsDate(new Date())}`,
-  `DTSTART:${icsDate(pass.start)}`,
-  `DTEND:${icsDate(pass.end)}`,
-  `SUMMARY:ISS pass over ${escapeText(name)}`,
-  `DESCRIPTION:Peak elevation ${Math.round(pass.maxElevation)}°. Look ${formatAzimuth(pass.startAz)} to start.`,
-  'END:VEVENT',
-  'END:VCALENDAR',
-  ''
-].join('\r\n');
-
-const share = async (pass, place, toast) => {
-  const params = buildShareParams(place, pass, place.name);
-  const url = location.origin + location.pathname + '?' + params;
-  if (navigator.share) {
-    try {
-      await navigator.share({ title: 'ISS pass details', text: 'ISS pass over ' + place.name, url });
-      return;
-    } catch (error) {
-      if (error.name === 'AbortError') return;
-    }
-  }
-  try {
-    await navigator.clipboard.writeText(url);
-    toast('Pass link copied');
-  } catch {
-    window.prompt('Copy this pass link', url);
-  }
-};
-
-// Each sample is 20 seconds. Shade only the portions in darkness with
-// the station in sunlight, using the same intervals as the countdown.
+// Show the entire geometric flight on an elapsed-time axis. Highlight only
+// the modeled viewing window, including any partial eclipse or twilight cut.
 const profile = pass => {
-  const last = Math.max(1, pass.elevations.length - 1);
-  const x = i => i * 500 / last;
-  const y = degrees => (94 - degrees).toFixed(2);
-  const path = pass.elevations.map((e, i) => x(i) + ',' + y(e)).join(' ');
-  const visible = pass.visibleSegments.map(segment => {
-    const start = (segment.start - pass.start) / (pass.end - pass.start);
-    const end = ((segment.end || pass.end) - pass.start) / (pass.end - pass.start);
-    return `<rect x="${500 * start}" width="${500 * (end - start)}" height="94" fill="#ff8b4826"/>`;
-  });
+  const x = time => (500 * (time - pass.start) / (pass.end - pass.start)).toFixed(2);
+  const points = pass.samples.map(p => x(p.time) + ',' + (94 - p.elevation).toFixed(2)).join(' ');
+  const visible = pass.visibleSegments.map(s =>
+    `<rect x="${x(s.start)}" width="${x(s.end) - x(s.start)}" height="94" fill="#ff8b4833"/>`);
   return `<svg class="profile" viewBox="0 0 500 100" preserveAspectRatio="none" aria-hidden="true">
     <path d="M0 4H500M0 49H500M0 94H500" fill="none" stroke="#ffffff28" stroke-width="1" stroke-dasharray="4 4"/>
     ${visible.join('')}
-    <polygon points="0,94 ${path} 500,94" fill="#70bfff24"/>
-    <polyline points="${path}" fill="none" stroke="#94c9ff" stroke-width="2" vector-effect="non-scaling-stroke"/>
+    <polygon points="0,94 ${points} 500,94" fill="#70bfff24"/>
+    <polyline points="${points}" fill="none" stroke="#94c9ff" stroke-width="2" vector-effect="non-scaling-stroke"/>
   </svg>`;
-};
-
-const download = (pass, place) => {
-  const link = document.createElement('a');
-  link.href = URL.createObjectURL(new Blob([createICS(pass, place.name)], { type: 'text/calendar' }));
-  link.download = 'iss-pass-' + pass.start.toISOString().slice(0, 10) + '.ics';
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 };
 
 export const createSchedule = (settings, toast) => {
   const schedule = $('#schedule');
   const banner = $('#share-banner');
-  let passes = [], filter = 'all';
-  let place, next, shared, demo, clock;
-  const time = date => formatTime(date, settings.timeFormat);
-  const dateTime = date => formatDateTime(date, settings.timeFormat);
-  const upcoming = () => passes.filter(pass => pass.end > clock);
+  const replay = $('#example-banner');
+  const predict = createForecastRunner();
+  let request = 0, loading = false, example = false;
+  let passes = [], filter = 'all', pending = false;
+  let place, zone, next, shared, demo, clock, elements, previousLink, nextStart;
+  const time = date => formatTime(date, settings.timeFormat, zone);
+  const dateTime = date => formatDateTime(date, settings.timeFormat, zone);
+  const placeReplay = () => {
+    replay.hidden = !demo || !$('#tracker').hidden;
+    if (replay.hidden) return;
+    if (example) $('#tracker').before(replay);
+    else ($('#sky').hidden ? $('#passes') : $('#sky-empty')).append(replay);
+  };
+  const actions = {
+    toast,
+    download: pass => {
+      const upcoming = pass.visibleSegments.filter(segment => segment.end > clock);
+      downloadPass({ ...pass, visibleSegments: upcoming }, place, settings.reminder);
+    },
+    share: pass => sharePass(pass, place, settings.minimum, toast)
+  };
+  const conditions = createConditions(() => {
+    render();
+    sky.weather();
+  }, toast);
+  const sky = createSky(settings, actions, conditions);
 
   const renderPass = pass => {
     const details = document.createElement('details');
     details.id = 'pass-' + (+pass.start);
-    const path = azimuthToCompass(pass.startAz) + ' → ' + azimuthToCompass(pass.endAz);
-    const points = [
-      ['Rise', pass.start, pass.startAz], ['Peak', pass.peakTime, pass.peakAz], ['Set', pass.end, pass.endAz]
-    ];
-    const visibility = pass.visible
-      ? 'Visible ' + pass.visibleSegments.map(s => time(s.start) + ' – ' + time(s.end || pass.end)).join(', ') +
-        ' · ' + Math.round(pass.visibleElevation) + '° visible peak'
-      : 'Not visible in daylight or while the station is in shadow.';
+    const guide = viewingGuide(pass, clock);
+    const path = azimuthToCompass(guide.from.azimuth) + ' → ' + azimuthToCompass(guide.to.azimuth);
+    const visibility = guide.visible
+      ? 'Visible ' + pass.visibleSegments.map(s => time(s.start) + ' – ' + time(s.end)).join(', ') +
+        ' · Viewing score ' + pass.score + '/100'
+      : viewingReason(pass, settings.minimum);
     details.innerHTML = `
       <summary>
-        <strong>${dateTime(pass.start)}</strong>
-        <span class="badge ${pass.visible ? 'visible' : ''}">${pass.visible ? 'Visible' : 'Not visible'}</span>
-        <span>${Math.round(pass.maxElevation)}° peak</span>
-        <span>${formatDuration(pass.duration)}</span>
+        <strong>${dateTime(guide.start)}</strong>
+        <span class="badge ${guide.visible ? 'visible' : ''}">${guide.visible ? 'Visible' : guide.elapsed ? 'Ended' : 'Not visible'}</span>
+        <span>${Math.round(guide.best.elevation)}° peak</span>
+        <span>${formatDuration((guide.end - guide.start) / 1000)}</span>
         <span>${path}</span>
       </summary>
       <div class="pass-info">
-        <div class="pass-path">${points.map(([label, date, angle]) => `
-          <div><small>${label}</small><strong>${time(date)}</strong><span>${formatAzimuth(angle)}</span></div>
+        <div class="pass-path">${guideSteps(guide).map(([label, point]) => `
+          <div><small>${label}</small><strong>${time(point.time)}</strong><span>${direction(point)}</span></div>
         `).join('')}</div>
+        <p class="${guide.visible ? 'window' : ''}">${visibility}</p>
         <div class="graph">
           <div><small>90°</small><small>45°</small><small>0°</small></div>
           ${profile(pass)}
         </div>
-        <p class="${pass.visible ? 'window' : ''}">${visibility}</p>
-        ${pass.visible ? '<p>' + pass.brightness + ' · Viewing score ' + pass.score + '/100</p>' : ''}
+        <p>Full pass · ${time(pass.start)} – ${time(pass.end)} · ${Math.round(pass.maxElevation)}° peak</p>
         <div class="row">
+          <button class="primary" data-sky>Sky view</button>
           <button class="secondary" data-download>Add to calendar</button>
-          <button class="secondary" data-share>Share</button>
+          <button class="secondary" data-share title="Share pass and observer coordinates">Share</button>
         </div>
       </div>`;
+    const cloud = conditions.at(guide.best.time);
+    if (cloud) {
+      const subline = document.createElement('small');
+      subline.className = 'cloud-percent';
+      subline.textContent = cloud.cover + '% cloud cover';
+      subline.title = 'MET Norway forecast for ' + dateTime(new Date(cloud.time));
+      details.querySelector('strong').append(subline);
+    }
     details.querySelector('summary').append(createElement(ChevronDown));
-    const calendar = details.querySelector('[data-download]');
-    const send = details.querySelector('[data-share]');
-    calendar.prepend(createElement(CalendarPlus));
-    send.prepend(createElement(Share2));
-    calendar.onclick = () => download(pass, place);
-    send.onclick = () => share(pass, place, toast);
+    const bind = (selector, icon, action) => {
+      const button = details.querySelector(selector);
+      button.prepend(createElement(icon));
+      button.onclick = () => action(pass);
+    };
+    bind('[data-sky]', Telescope, sky.open);
+    bind('[data-download]', CalendarPlus, actions.download);
+    details.querySelector('[data-download]').hidden = Boolean(guide.elapsed);
+    bind('[data-share]', Share2, actions.share);
     if (pass === shared) details.classList.add('shared');
     return details;
   };
 
-  const render = () => {
-    let shown = upcoming();
-    if (filter !== 'all') shown = shown.filter(pass => pass.visible);
+  const render = (force = false) => {
+    // The tracker only needs the next window. Build detail cards the first
+    // time the pass list is shown, or when a deep link reveals a pass.
+    pending = !force && $('#passes').hidden;
+    if (pending || loading) return;
+    conditions.setPlace(place, passes.length > 0, demo);
+    let shown = passes;
+    if (filter !== 'all') shown = shown.filter(pass => pass.visibleSegments.some(s => s.end > clock));
     if (filter === 'best') shown = shown.sort((a, b) => b.score - a.score).slice(0, 3);
-    schedule.replaceChildren(...shown.map(renderPass));
-    if (demo) {
-      schedule.textContent = 'Refresh orbit data in About for current passes.';
-    } else if (!shown.length) {
-      schedule.textContent = 'No matching passes in the next 72 hours. Try another location or check back later.';
+    // A new orbit can move a pass by a few seconds. Preserve expanded
+    // cards and the focused action across these updates as well as ticks.
+    const match = item => {
+      if (!item) return;
+      const pass = findSharedPass(shown, new Date(Number(item.id.slice(5))));
+      return pass && 'pass-' + (+pass.start);
+    };
+    const expanded = new Set([...schedule.querySelectorAll('details[open]')].map(match));
+    const active = document.activeElement;
+    const focus = match(active?.closest('details'));
+    const selector = buttonSelectors.find(s => active?.matches(s)) || 'summary';
+    schedule.replaceChildren(...shown.map(pass => {
+      const card = renderPass(pass);
+      card.open = expanded.has(card.id);
+      return card;
+    }));
+    if (focus) {
+      const card = document.getElementById(focus);
+      const control = card.querySelector(selector);
+      (control.hidden ? card.querySelector('summary') : control).focus({ preventScroll: true });
     }
-    $('#pass-zone').textContent = `Next 72 hours · Times in ${Intl.DateTimeFormat().resolvedOptions().timeZone.replaceAll('_', ' ')}`;
+    if (demo && !example) {
+      schedule.textContent = 'Update the orbit in About for current passes.';
+    } else if (!shown.length) {
+      schedule.textContent = !passes.length ? 'No passes above this horizon in these 72 hours.' :
+        'No visible passes match this viewing limit. Try a lower angle or choose All.';
+    }
+    const useDevice = settings.timeZone === 'device' || (settings.timeZone === 'observer' && !validZone(place.zone));
+    const period = example ? 'Sample · 72 hours' : demo ? 'Orbit out of date' : 'Next 72 hours';
+    $('#pass-zone').textContent = `${period} · ${useDevice ? 'Device time · ' : ''}${zone.replaceAll('_', ' ')}`;
     for (const button of document.querySelectorAll('[data-filter]')) {
       button.setAttribute('aria-pressed', String(button.dataset.filter === filter));
     }
@@ -143,12 +158,13 @@ export const createSchedule = (settings, toast) => {
 
   const reveal = pass => {
     filter = 'all';
-    render();
+    render(true);
     if (!pass) return;
     const card = document.getElementById('pass-' + (+pass.start));
     if (card) {
       card.open = true;
       requestAnimationFrame(() => {
+        if ($('#passes').hidden) return;
         card.querySelector('summary').focus({ preventScroll: true });
         card.scrollIntoView({ block: 'center' });
       });
@@ -156,34 +172,35 @@ export const createSchedule = (settings, toast) => {
   };
 
   const tick = now => {
+    if (loading) return;
+    const previous = clock;
     clock = now;
-    const list = upcoming();
-    if (passes.length !== list.length) {
-      passes = list;
+    if (passes[0]?.end <= now || passes[0]?.visibleSegments.some(s => s.end > previous && s.end <= now)) {
+      passes = passes.filter(pass => pass.end > now);
       render();
+      sky.update(passes, place, elements, now);
     }
-    const active = list.find(p => p.start <= now);
-    const visibleNow = active?.visibleSegments.some(seg => seg.start <= now && (!seg.end || seg.end > now));
-    const best = list.find(p => p.visible && p.visibleSegments.some(seg => !seg.end || seg.end > now));
-    const pass = best || list[0];
-    const start = best ? best.visibleSegments.find(seg => !seg.end || seg.end > now).start : pass?.start;
-    if (next !== pass) {
+    sky.tick(now);
+    conditions.tick(now);
+    const active = passes.find(p => p.start <= now);
+    const visibleNow = active?.visibleSegments.some(s => s.start <= now && s.end > now);
+    const { pass, guide } = nextWindow(passes, now) || {};
+    const start = guide?.start;
+    if (next !== pass || nextStart !== start) {
       next = pass;
-      if (pass) {
-        const peak = Math.round(best ? pass.visibleElevation : pass.maxElevation);
-        $('#next-pass').textContent = dateTime(start) + ' · ' + peak + '° peak';
-      } else {
-        $('#next-pass').textContent = 'View schedule';
-      }
+      nextStart = start;
+      $('#next-pass').textContent = pass
+        ? dateTime(start) + ' ' + zoneLabel(zone, start) + ' · ' + Math.round(guide.best.elevation) + '° peak' : 'View schedule';
     }
-    $('#station-status').textContent = demo ? 'Replay only · Orbit data is out of date' : active
-      ? visibleNow ? 'Visible now' : 'Above the horizon, out of view'
+    const point = active && skyPosition(elements.satrec, place, now);
+    $('#station-status').textContent = demo ? 'Replay only · Orbit data is out of date' : point
+      ? (visibleNow ? 'Visible now' : 'Above the horizon') + ' · ' + direction(point)
       : 'Currently below your horizon';
-    $('#next-label').textContent = best ? 'Next visible pass' : 'Next pass';
+    $('#next-label').textContent = guide?.visible ? 'Next visible pass' : 'Next pass';
     if (!pass) {
       $('#countdown').textContent = 'None in 72 hours';
     } else if (start <= now) {
-      $('#countdown').textContent = visibleNow ? 'Visible now' : 'Overhead now';
+      $('#countdown').textContent = visibleNow ? 'Visible now' : 'Above horizon';
     } else {
       const seconds = Math.ceil((start - now) / 1000);
       const duration = [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60];
@@ -191,35 +208,103 @@ export const createSchedule = (settings, toast) => {
     }
   };
 
-  const calculate = (elements, observer, now, link) => {
+  const apply = (orbit, observer, now, link, predictions) => {
     clock = now;
+    elements = orbit;
+    if (place !== observer || demo !== orbit.demo) schedule.replaceChildren();
     demo = elements.demo;
+    placeReplay();
+    document.body.classList.toggle('expired', demo && !example);
+    document.body.classList.toggle('example', example);
+    $('#pass-title').textContent = example ? 'Example passes' : 'Upcoming passes';
+    $('#example-start').hidden = example;
+    if (demo) {
+      const date = new Date(orbit.epoch).toUTCString().slice(5, 16);
+      replay.querySelector('p').textContent = example
+        ? 'Example based on the orbit from ' + date + '. Update the orbit to plan a current sighting.'
+        : 'The saved orbit is from ' + date + '. Load a recent ISS record for current predictions or explore a 72-hour example from that date.';
+      link = null;
+    }
     place = observer;
+    zone = displayZone(settings, place);
     next = null;
-    passes = demo ? [] : computePasses(elements.satrec, place, now);
+    passes = predictions;
     shared = findSharedPass(passes, link?.passTime);
     $('#passes-location').textContent = place.name;
-    banner.hidden = !link;
-    if (link) {
+    const openedLink = link && previousLink !== link;
+    previousLink = link;
+    if (!link) banner.hidden = true;
+    if (openedLink) {
+      banner.hidden = false;
       banner.querySelector('span').textContent = shared ? 'Shared pass highlighted below.' :
         !link.passTime ? 'Showing predictions for the shared location.' :
           link.passTime <= now ? 'The shared pass has already occurred.' :
             'The shared pass no longer matches the latest predictions.';
     }
+    conditions.setPlace(place, passes.length > 0, demo);
+    sky.update(passes, place, elements, now, shared);
     tick(now);
-    if (shared) reveal(shared);
+    if (openedLink && shared) reveal(shared);
     else render();
     if (demo) {
       $('#next-label').textContent = 'Pass predictions';
       $('#countdown').textContent = 'Data out of date';
-      $('#next-pass').textContent = 'Check orbit data';
+      $('#next-pass').textContent = example ? 'Browse example passes' : 'Update orbit or explore an example';
     }
   };
 
+  const setLoading = value => {
+    loading = value;
+    $('#next').disabled = value;
+    $('#example-start').disabled = value;
+    for (const id of ['#schedule', '#sky']) $(id).setAttribute('aria-busy', String(value));
+    schedule.inert = value;
+    $('#sky .sky-layout').inert = value;
+  };
+
+  const calculate = (orbit, observer, now, link) => {
+    const id = ++request;
+    if (!orbit.demo) example = false;
+    if (orbit.demo && !example) {
+      setLoading(false);
+      apply(orbit, observer, now, link, []);
+      return;
+    }
+    // A stale orbit can illustrate a sighting at its epoch. Never advance
+    // this example with the wall clock or export it as a current forecast.
+    if (example) now = new Date(orbit.epoch);
+    if (observer !== place || demo) {
+      setLoading(true);
+      $('#passes-location').textContent = observer.name;
+      $('#station-status').textContent = 'Calculating passes…';
+      $('#countdown').textContent = 'Calculating…';
+      $('#next-pass').textContent = '';
+      $('#next-label').textContent = 'Next pass';
+      $('#pass-zone').textContent = '';
+      banner.hidden = true;
+      conditions.setPlace(observer, false);
+      schedule.replaceChildren();
+      sky.loading();
+    }
+    predict(orbit.satrec, observer, now, settings.minimum, list => {
+      if (request !== id) return;
+      setLoading(false);
+      apply(orbit, observer, example ? now : new Date(), link, list);
+    });
+  };
+
+  const reformat = () => {
+    if (!loading && elements) apply(elements, place, example ? clock : new Date(), previousLink, passes);
+  };
+
+  $('#example-start').onclick = () => {
+    if (!demo || example) return;
+    example = true;
+    calculate(elements, place, new Date(elements.epoch));
+  };
   $('#next').onclick = () => {
-    if (demo) return $('#about').showModal();
     location.hash = 'passes';
-    reveal(next);
+    if (!demo) reveal(next);
   };
   banner.querySelector('button').onclick = () => { banner.hidden = true; };
   for (const button of document.querySelectorAll('[data-filter]')) {
@@ -228,5 +313,12 @@ export const createSchedule = (settings, toast) => {
       render();
     };
   }
-  return { tick, calculate };
+  return {
+    tick, calculate, reformat,
+    route: () => {
+      placeReplay();
+      sky.route();
+      if (pending && !$('#passes').hidden) render();
+    }
+  };
 };
