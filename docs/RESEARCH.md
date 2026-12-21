@@ -2,6 +2,8 @@
 
 Reviewed 21 December 2026 for the single-station, browser-based tracker. This page records the decisions, measurements and limitations behind version 2.1.
 
+[Download the four-page illustrated brief (PDF)](ISS-Observer-Research.pdf) for the tool comparison, a Seattle sighting example and the validation results.
+
 ## Recommendation
 
 Use **CelesTrak GP data and satellite.js** to compute the orbit locally. Draw Earth from bundled textures with **Canvas 2D** and use **Astronomy Engine** for sky references. Keep **Skyfield** outside the app as a second implementation for testing. A new user can move the globe, change to the map and plan a sighting without registering with a mapping service.

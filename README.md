@@ -10,7 +10,7 @@
 
 Follow the International Space Station, find your next visible pass and see where to look in the sky. The globe and map work without an API key, a tile account or WebGL.
 
-[Offline tracker and icons](docs/downloads/ISS-Observer-Offline.zip) · [Map](docs/assets/map.jpg) · [Pass planner](docs/assets/passes.jpg) · [Phone layout](docs/assets/mobile.jpg) · [Icon collection](docs/brand/README.md) · [Research](docs/RESEARCH.md)
+[Offline tracker and icons](docs/downloads/ISS-Observer-Offline.zip) · [Map](docs/assets/map.jpg) · [Pass planner](docs/assets/passes.jpg) · [Phone layout](docs/assets/mobile.jpg) · [Icon collection](docs/brand/README.md) · [Illustrated brief (PDF)](docs/ISS-Observer-Research.pdf) · [Research](docs/RESEARCH.md)
 
 ![The ISS above the South Pacific, with a globe, track, telemetry, pass countdown and time ruler](docs/assets/tracker.png)
 

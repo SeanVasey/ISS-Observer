@@ -43,7 +43,7 @@ All paths are relative to the repository root. This is a Vite application with n
 ## Verification
 
 - `tests/` contains Node test suites for orbital data, projection, camera behavior, time controls, viewing windows, forecasts, calendar, weather, city search and sharing. `tests/fixtures/iss.csv` matches the research TLE.
-- `scripts/research/` contains the input case, independent Python calculations, frozen references and JavaScript comparisons for both satellite passes and sky landmarks. [The research report](RESEARCH.md) explains the methods and limits.
+- `scripts/research/` contains the input case, independent Python calculations, frozen references and JavaScript comparisons for both satellite passes and sky landmarks. [The research report](RESEARCH.md) explains the methods and limits. The [illustrated brief (PDF)](ISS-Observer-Research.pdf) summarizes the results.
 - `scripts/smoke.mjs` checks the production app, offline cache, touch input and degraded operation. `scripts/field-smoke.mjs` exercises the full planning flow. `scripts/offline-smoke.mjs` tests the downloadable file with networking disabled.
 - `scripts/lint.mjs` checks module syntax. `.github/workflows/ci.yml` runs the release checks on pull requests and pushes to main.
 
