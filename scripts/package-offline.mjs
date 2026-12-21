@@ -27,7 +27,7 @@ const app = result.outputFiles[0].text
   .replace(/<\/script/gi, '<\\/script');
 const output = html
   .replace(/ *(?:<link rel="(?:manifest|modulepreload|stylesheet)".*|<script .*<\/script>)/g, '')
-  .replace(/\b(src|href)="(\/[\w.-]+\.(?:png|svg|txt))"/g, (_, attr, file) => attr + '="' + embed(file) + '"')
+  .replace(/\b(src|href)="(\/(?:assets\/)?[\w.-]+\.(?:png|svg|txt))"/g, (_, attr, file) => attr + '="' + embed(file) + '"')
   .replace('id="licenses"', 'id="licenses" download="licenses.txt"')
   .replace('</head>', () => '<style>' + css + '\n[data-share],#sky-share{display:none!important}</style></head>')
   .replace('</body>', () => '<script>window.VASEY_CONFIG={localOnly:true,geocoder:"",weather:false}</script>' +

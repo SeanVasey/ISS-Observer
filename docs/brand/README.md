@@ -18,4 +18,6 @@ The central ring doubles as the **O in Observer** and the station’s viewing po
 
 Use the opaque square artwork when a platform supplies its own clipping mask. The maskable icon has extra clearance for different Android launcher shapes. The identity uses orbital orange `#ff8343`, warm white `#fafaf6` and ink `#0b101a`.
 
+The production build adds a content fingerprint to the icon URLs and install manifest. This keeps older installations from displaying the blue icon when a new page opens. The source filenames above remain available for direct downloads. Existing installs can also check `/manifest.json`. Run `npm run build` followed by `npm run test:browser` to check the installed artwork offline.
+
 Edit the master, then run `npm run icons` to refresh the SVG colorways, app tiles and favicons. The script uses Playwright Chromium. Set `CHROMIUM_PATH` to use an installed executable. Artwork is available under the [project license](../../LICENSE).
