@@ -24,16 +24,23 @@ try {
       if (/^https?:/.test(req.url())) requests.push(req.url());
     });
     await page.clock.setFixedTime(initialElements().epoch + (expired ? 8 : 1) * 86400000);
-    // Managed Chromium installations may disable file navigation. Mount
-    // the exact bytes in a blank document without any surrounding server.
-    if (engine === chromium) await page.setContent(await readFile(file, 'utf8'));
+    // The Playwright engines open the real file. Externally supplied
+    // Chromium may disallow local navigation through managed policy.
+    if (engine === chromium && process.env.CHROMIUM_PATH) await page.setContent(await readFile(file, 'utf8'));
     else await page.goto(file.href);
     await page.waitForSelector('#viewport.ready');
     await page.waitForSelector('#station');
     assert.equal(await page.textContent('#status'), expired ? 'Replay' : 'Estimated');
-    await page.click('[data-open="about"]:visible');
+    await page.click('nav [data-open="about"]');
     await page.waitForSelector('#offline-help');
     assert.equal(await page.getAttribute('#get-record', 'href'), 'https://celestrak.org/NORAD/elements/gp.php?CATNR=25544&FORMAT=CSV');
+    if (!expired) {
+      const fixture = new URL('../tests/fixtures/iss.csv', import.meta.url);
+      await page.setInputFiles('#orbit-file', {
+        name: 'iss.csv', mimeType: 'text/csv', buffer: await readFile(fixture)
+      });
+      await page.waitForFunction(() => document.querySelector('#source').textContent.includes('Imported orbit file'));
+    }
     await page.click('#about .close');
     await page.click('[data-mode="map"]');
     await page.waitForSelector('#workspace[data-view="map"] #station');

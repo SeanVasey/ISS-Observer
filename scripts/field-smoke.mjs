@@ -280,6 +280,8 @@ try {
   assert.equal(requests.at(-1).search, '?lat=47.6&lon=-122.3');
   assert.match(await page.textContent('#sky-clouds'), /31%/);
   await page.click('nav a[href="#passes"]');
+  // Returning from Sky view renders the deferred list on hashchange.
+  await page.waitForSelector('#passes .cloud-percent');
   assert.equal(await page.locator('.cloud-percent').count(), 4);
   await page.click('#forecast-toggle');
   await page.click('#forecast-load');

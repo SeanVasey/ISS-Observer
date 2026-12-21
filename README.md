@@ -61,6 +61,8 @@ Open [localhost on port 3000](http://localhost:3000). Vite builds native JavaScr
 
 ### Verify and build
 
+The [2.2 release checks](docs/VALIDATION.md) include browser results, upgrade behavior and checksums for both downloads.
+
 ```sh
 npm run lint
 npm test
@@ -75,7 +77,7 @@ npm run preview
 
 - `npm run build` generates the hosted version in `dist/`. `npm run build:offline` also packages `artifacts/ISS-Observer.html`.
 - `npm run test:reference` compares the forecast with frozen Skyfield results for 12 locations. The [research notes](docs/RESEARCH.md) include the comparisons, limitations, provider policies and reproduction steps.
-- Browser tests use local provider fixtures. Set `CHROMIUM_PATH` to use an installed Chromium. With the appropriate Playwright browser installed, run `TEST_BROWSER=firefox node scripts/field-smoke.mjs` or substitute `webkit`. The same selector works with `npm run test:offline`.
+- Browser tests use local provider fixtures. With the appropriate Playwright browser installed, run `TEST_BROWSER=firefox node scripts/field-smoke.mjs` or substitute `webkit`. The same selector works with `npm run test:offline`. The Playwright engines open the HTML directly. If you point `CHROMIUM_PATH` at a separate Chromium installation, the offline test mounts the same bytes in a blank page to accommodate managed browsers.
 - `npm run icons` regenerates the [app artwork and colorways](docs/brand/README.md) from [one transparent SVG](public/iss-icon.svg).
 - `npm run package:offline` uses Chromium and Python 3.11+ to rebuild the app, render the artwork and create the offline and icons-only ZIPs in `artifacts/`. The copies in `docs/downloads/` are the reviewed release files.
 
