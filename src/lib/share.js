@@ -1,3 +1,5 @@
+import { validZone } from './format.js';
+
 // Shareable pass link helpers.
 // A share link encodes the observer location and the pass start time so a
 // recipient sees the same pick: ?lat=<deg>&lon=<deg>&pass=<ISO>&loc=<name>
@@ -8,10 +10,12 @@
 export const PASS_MATCH_TOLERANCE_MS = 15 * 60 * 1000;
 
 const MAX_LOCATION_NAME_LENGTH = 80;
+const LIMITS = [0, 10, 20, 30, 45];
 
 // Placeholder names that carry no meaning for a recipient; omitted from
 // links so the recipient's device resolves a real name instead.
 const PLACEHOLDER_NAMES = new Set([
+  'my location',
   'custom location',
   'custom coordinates',
   'shared location',
@@ -26,13 +30,17 @@ export const isPlaceholderName = (name) =>
  * @param {{lat: number, lon: number}} observer
  * @param {{start: Date}} pass
  * @param {string} [locationName]
+ * @param {{approximate?:boolean, minimum?:number}} [options]
  * @returns {URLSearchParams}
  */
-export const buildShareParams = (observer, pass, locationName = '') => {
+export const buildShareParams = (observer, pass, locationName = '', options = {}) => {
   const params = new URLSearchParams();
-  params.set('lat', observer.lat.toFixed(4));
-  params.set('lon', observer.lon.toFixed(4));
+  const digits = options.approximate ? 1 : 4;
+  params.set('lat', observer.lat.toFixed(digits));
+  params.set('lon', observer.lon.toFixed(digits));
   params.set('pass', pass.start.toISOString());
+  if (LIMITS.includes(options.minimum)) params.set('min', options.minimum);
+  if (validZone(observer.zone)) params.set('zone', observer.zone);
   const name = String(locationName).trim();
   if (name && !isPlaceholderName(name)) {
     params.set('loc', name.slice(0, MAX_LOCATION_NAME_LENGTH));
@@ -44,19 +52,23 @@ export const buildShareParams = (observer, pass, locationName = '') => {
  * Parse share params from a query string. Invalid or out-of-range values
  * are dropped rather than throwing, so a mangled link degrades gracefully.
  * @param {string} search - window.location.search (with or without '?')
- * @returns {{observer: {lat: number, lon: number}|null, passTime: Date|null, locationName: string}}
+ * @returns {{observer: {lat: number, lon: number}|null, passTime: Date|null, locationName: string, minimum?:number}}
  */
 export const parseShareParams = (search) => {
   const params = new URLSearchParams(search);
   const result = { observer: null, passTime: null, locationName: '' };
 
-  const lat = Number.parseFloat(params.get('lat'));
-  const lon = Number.parseFloat(params.get('lon'));
+  const lat = Number(params.get('lat')?.trim() || NaN);
+  const lon = Number(params.get('lon')?.trim() || NaN);
   if (
     Number.isFinite(lat) && lat >= -90 && lat <= 90 &&
     Number.isFinite(lon) && lon >= -180 && lon <= 180
   ) {
     result.observer = { lat, lon };
+    const zone = params.get('zone');
+    if (validZone(zone)) result.observer.zone = zone;
+    const limit = LIMITS.find(angle => String(angle) === params.get('min'));
+    if (limit !== undefined) result.minimum = limit;
   }
 
   const passParam = params.get('pass');
@@ -100,4 +112,56 @@ export const findSharedPass = (passes, targetTime, toleranceMs = PASS_MATCH_TOLE
     }
   }
   return best;
+};
+
+const shareLink = async (url, name, toast, native) => {
+  if (native && navigator.share) {
+    try {
+      await navigator.share({ title: 'ISS pass details', text: name ? 'ISS pass over ' + name : 'ISS pass', url });
+      return;
+    } catch (error) {
+      if (error.name === 'AbortError') return;
+    }
+  }
+  try {
+    await navigator.clipboard.writeText(url);
+    toast('Pass link copied');
+  } catch {
+    window.prompt('Copy this pass link', url);
+  }
+};
+
+// Show the literal coordinates before they go into a link. Home, GPS,
+// custom and geocoder labels stay off by default, including in share text.
+export const sharePass = (pass, place, minimum, toast) => {
+  const dialog = document.getElementById('share');
+  const precision = document.getElementById('share-precision');
+  const name = document.getElementById('share-name');
+  const native = document.getElementById('share-native');
+  const canName = !isPlaceholderName(place.name);
+  precision.value = 'nearby';
+  name.checked = canName && validZone(place.zone);
+  name.closest('label').hidden = !canName;
+  document.getElementById('share-label').textContent = place.name.slice(0, MAX_LOCATION_NAME_LENGTH);
+  native.hidden = !navigator.share;
+  let params;
+  const describe = () => {
+    const approximate = precision.value === 'nearby';
+    params = buildShareParams(place, pass, name.checked ? place.name : '', { approximate, minimum });
+    document.getElementById('share-point').textContent = params.get('lat') + '°, ' + params.get('lon') + '°';
+    document.getElementById('share-hint').textContent = approximate
+      ? 'Rounding to 0.1° can shift the predicted time or hide a low pass.'
+      : 'Four decimal places can identify an individual building.';
+  };
+  const send = useNative => {
+    const page = location.hash === '#sky' ? '#sky' : '#passes';
+    const url = location.origin + location.pathname + '?' + params + page;
+    dialog.close();
+    shareLink(url, params.get('loc'), toast, useNative);
+  };
+  precision.onchange = name.onchange = describe;
+  native.onclick = () => send(true);
+  document.getElementById('share-copy').onclick = () => send(false);
+  describe();
+  dialog.showModal();
 };

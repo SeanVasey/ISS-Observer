@@ -1,20 +1,26 @@
 {
   "name": "iss-observer",
   "private": true,
-  "version": "1.4.2",
+  "version": "2.2.0",
   "type": "module",
   "description": "Real-time ISS tracking PWA with pass predictions, visibility analysis, and synchronized 2D/3D visualization",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:offline": "vite build && node scripts/package-offline.mjs",
+    "package:offline": "npm run icons && npm run build:offline && python3 scripts/package-download.py",
     "preview": "vite preview",
     "lint": "node scripts/lint.mjs",
     "test": "node --test",
     "test:watch": "node --test --watch",
-    "start": "vite"
+    "start": "vite",
+    "test:browser": "node scripts/smoke.mjs && node scripts/field-smoke.mjs",
+    "test:offline": "node scripts/offline-smoke.mjs",
+    "icons": "node scripts/generate-icons.mjs",
+    "test:reference": "node scripts/research/compare.mjs && node scripts/research/compare-sky.mjs"
   },
   "engines": {
-    "node": ">=18"
+    "node": "^20.19.0 || >=22.12.0"
   },
   "keywords": [
     "iss",
@@ -25,15 +31,19 @@
     "pwa"
   ],
   "dependencies": {
+    "@fontsource-variable/inter": "^5.3.2",
+    "@fontsource/ibm-plex-mono": "^5.3.2",
     "@vercel/analytics": "^1.6.1",
-    "globe.gl": "^2.45.0",
-    "leaflet": "^1.9.4",
-    "@joergdietrich/leaflet.terminator": "^1.0.0",
-    "satellite.js": "^5.0.0",
-    "suncalc": "^1.9.0",
-    "three": "^0.169.0"
+    "astronomy-engine": "^2.1.19",
+    "lucide": "^1.94.0",
+    "satellite.js": "^7.2.0",
+    "topojson-client": "^3.1.0"
   },
   "devDependencies": {
-    "vite": "^7.3.0"
+    "esbuild": "^0.27.2",
+    "playwright": "^1.66.1",
+    "topojson-simplify": "^3.0.3",
+    "vite": "^7.3.8",
+    "world-atlas": "^2.0.2"
   }
 }

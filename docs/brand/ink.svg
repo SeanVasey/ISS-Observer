@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 100 100">
+  <title>ISS Observer</title>
+  <g transform="translate(50 50) rotate(-25)">
+    <path fill="#0b101a" d="M-24-18.5A46.7 27.7-22 0 1 28.5 15.27V5.7A39.3 20.3-22 0 0-8.4-18.5Z M24 18.5A46.7 27.7-22 0 1-28.5-15.27V-5.7A39.3 20.3-22 0 0 8.4 18.5Z"/>
+    <g fill="#0b101a">
+      <rect x="-25" y="-15" width="6.25" height="30" rx="1"/>
+      <rect x="-15.5" y="-15" width="6.25" height="30" rx="1"/>
+      <rect x="9.25" y="-15" width="6.25" height="30" rx="1"/>
+      <rect x="18.75" y="-15" width="6.25" height="30" rx="1"/>
+      <path d="M-21-2.8H-6.5V2.8H-21Z M21-2.8H6.5V2.8H21Z"/>
+      <circle r="5.5" stroke="#0b101a" stroke-width="4" fill="none"/>
+    </g>
+  </g>
+</svg>

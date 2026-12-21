@@ -159,83 +159,23 @@ The README is the product's storefront. Treat it like a production release page.
 
 ### Overview
 
-Real-time International Space Station tracker with pass predictions, visibility analysis, and synchronized 2D/3D visualization. Built as a mobile-first PWA with monochrome space-age aesthetic.
-
-### Tech Stack
-
-- **Framework**: Vanilla JavaScript (ES2022 modules)
-- **Bundler**: Vite 7.x
-- **3D**: Three.js + Globe.gl
-- **2D Maps**: Leaflet + CARTO tiles
-- **Orbital Mechanics**: satellite.js
-- **Sun Calculations**: SunCalc
-- **Analytics**: @vercel/analytics
-- **Deployment**: Vercel
-- **Node**: >=18 required
+ISS Observer is a responsive Vite progressive web app for tracking the International Space Station and planning a sighting. It uses native JavaScript modules, bundled data, local fonts and Canvas 2D. Node.js 22.12 or later is recommended. The [manifest](docs/MANIFEST.md) maps each feature to its source files.
 
 ### Architecture
 
-```
-src/
-  main.js          — App bootstrap, state management, UI wiring, visualization
-  style.css        — Full stylesheet with CSS custom properties
-  lib/
-    format.js      — Formatting helpers, scoring, brightness estimation
-    orbit.js       — TLE fetch/cache, orbital propagation, ground tracks
-    passes.js      — 72-hour pass prediction, visibility analysis
-public/
-  manifest.json    — PWA web app manifest
-  sw.js            — Service worker for offline caching
-  iss-icon.svg     — ISS badge icon (256x256)
-  favicon.svg      — Browser tab icon (256x256 badge)
-  config.js        — Runtime config (nominatimEmail)
-```
+- `src/main.js` coordinates the tracker, pass schedule and sky view. Keep their clocks independent. Changing the Earth timeline must leave the actual sighting forecast unchanged.
+- `src/lib/elements.js` validates CelesTrak GP CSV and fallback TLE records, including manual imports. The app checks every 12 hours with a two-hour minimum. Keep provider requests out of tests.
+- `orbit.js` and `passes.js` use satellite.js 7 for SGP4, sunlight and visibility. First and last visibility can fall inside a longer geometric pass. Recheck the [Skyfield reference](docs/RESEARCH.md) after numerical changes.
+- Both map modes use one texture set. Camera transforms, hit testing, label selection and raster projection must agree. The renderer and pass search have dedicated workers and synchronous fallbacks.
+- Astronomy Engine and the star catalog load on demand. GeoNames city data loads with the location picker. Online geocoding and MET Norway weather require explicit user actions. Preserve link precision choices and the distinction between example times and current predictions.
+- `public/config.js` holds public endpoint options. The service worker only caches the same-origin application shell. Vite injects the version from `package.json` and calculates a revision from the content and the asset paths.
 
-### Key Patterns
+### Development and verification
 
-- State object at top of `main.js` holds all app state
-- Libraries accessed via `globalThis.satellite` and `globalThis.SunCalc`
-- TLE data cached in localStorage with 12-hour TTL
-- Settings and location persisted in localStorage
-- URL parameters support shared pass links
+Use `npm ci` and `npm run dev`. Run the verification commands in the [README](README.md#verify-and-build). The browser suite needs a Playwright Chromium installation or `CHROMIUM_PATH`. The field and offline scenarios also support Firefox and WebKit. `npm run build:offline` generates the hosted app and the portable HTML file.
 
-### External APIs
+Use ES modules with named exports, two-space indentation, single quotes and semicolons. Prefer `const`. Keep pure calculations independent of the document. The lint command uses `node --check`. The codebase has no separate typecheck.
 
-- **Celestrak**: TLE orbital data (no auth required)
-- **OpenStreetMap Nominatim**: Geocoding (optional email for rate limits)
-- **CARTO**: Map tile server (no auth required)
+### Design system
 
-### Commands
-
-```bash
-npm run dev        # Start Vite dev server on port 3000
-npm run build      # Production build to dist/
-npm run preview    # Preview production build on port 4173
-npm run lint       # Syntax check all .js files
-npm test           # Run unit tests (Node.js native test runner)
-npm run test:watch # Run tests in watch mode
-```
-
-### Code Style
-
-- ES modules with named exports
-- 2-space indentation, semicolons
-- Single quotes for strings
-- `const` preferred over `let`; no `var`
-- Functions as `const` arrow expressions
-- No external linter config — uses `node --check` for syntax validation
-
-### Testing
-
-- Tests in `tests/` directory using Node.js native test runner
-- Run with `node --test` or `npm test`
-- Currently covers: format.js (scorePass, estimateBrightness, formatAzimuth)
-
-### Design System
-
-- **Color Scheme**: Monochrome — light backgrounds with dark text
-- **Accent**: Turquoise (#2dd4bf) for highlights and interactive states
-- **Fonts**: Bebas Neue (titles, labels), Reddit Sans (body)
-- **Brand**: VASEY/SPACE
-- **Layout**: Mobile-first responsive, max-width containers
-- **Components**: Panels, cards, badges, buttons with subtle animations
+Use the dark navy background, orange accent, high-contrast text, Inter and IBM Plex Mono. The [brand guide](docs/brand/README.md) describes the lens and orbit mark. Generate icon sizes from the transparent master. Keep time, directions and viewing conditions available in text and preserve keyboard and touch operation.

@@ -8,10 +8,10 @@
       name="description"
       content="Real-time ISS tracking, pass predictions, and viewing recommendations for any location."
     />
-    <meta name="theme-color" content="#ffffff" />
+    <meta name="theme-color" content="#070a10" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="ISS Observer" />
     <link rel="icon" type="image/svg+xml" href="/iss-icon-ios.svg" />
     <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96.png" />
@@ -19,278 +19,378 @@
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.json" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Reddit+Sans:wght@300;400;500;600&family=Space+Mono&display=swap"
-      rel="stylesheet"
-    />
-    <link
-      rel="stylesheet"
-      href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"
-      crossorigin="anonymous"
-      referrerpolicy="no-referrer"
-    />
     <link rel="stylesheet" href="./src/style.css" />
-    <script>
-      window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
-    </script>
-    <script defer src="/_vercel/insights/script.js"></script>
+    <link rel="stylesheet" href="./src/sky.css" />
+    <link rel="stylesheet" href="./src/watch.css" />
+    <script src="/config.js"></script>
   </head>
   <body>
-    <!-- Sticky top bar lives outside #app: its overflow-x clipping would
-         disable position: sticky for any descendant. -->
     <header class="topbar">
-      <div class="topbar__inner">
-        <p class="topbar__brand">VASEY/<span class="topbar__brand-category">SPACE</span></p>
-          <button
-            id="settings-toggle"
-            class="topbar__settings"
-            type="button"
-            aria-expanded="false"
-            aria-controls="settings-menu"
-          >
-            <svg class="topbar__settings-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="12" cy="12" r="3.2" />
-              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
-            </svg>
-            <span class="topbar__settings-label">Settings</span>
-          </button>
-          <div id="settings-menu" class="settings-menu" hidden>
-            <h2 id="settings-heading" class="section-title">SETTINGS</h2>
-            <div class="settings__grid">
-              <label class="field">
-                <span>Units</span>
-                <select id="setting-units">
-                  <option value="imperial" selected>Imperial (mi, mph)</option>
-                  <option value="metric">Metric (km, km/s)</option>
-                </select>
-              </label>
-              <label class="field">
-                <span>Update rate</span>
-                <select id="setting-rate">
-                  <option value="1000">1 sec</option>
-                  <option value="5000">5 sec</option>
-                  <option value="10000">10 sec</option>
-                </select>
-              </label>
-              <label class="field">
-                <span>Time format</span>
-                <select id="setting-time">
-                  <option value="24">24 hour</option>
-                  <option value="12">12 hour</option>
-                </select>
-              </label>
-              <label class="field">
-                <span>Default view</span>
-                <select id="setting-view">
-                  <option value="both">2D + 3D</option>
-                  <option value="map">2D map only</option>
-                  <option value="globe">3D globe only</option>
-                </select>
-              </label>
-            </div>
-          </div>
-        </div>
+      <a href="#tracker" class="brand"><img src="/iss-icon.svg" alt="" width="46" height="46"/>ISS Observer</a>
+      <nav aria-label="Main">
+        <a href="#tracker" aria-current="page"><i data-lucide="radar"></i>Tracker</a>
+        <a href="#passes"><i data-lucide="calendar-days"></i>Passes</a>
+        <a href="#sky"><i data-lucide="telescope"></i>Sky view</a>
+        <button data-open="about"><i data-lucide="info"></i>About</button>
+      </nav>
+      <div class="actions">
+        <button data-open="location" id="location-button"><i data-lucide="map-pin"></i><span id="location-name">Seattle, WA</span><i data-lucide="chevron-down"></i></button>
+        <button class="square" data-open="settings" title="Settings" aria-label="Settings"><i data-lucide="settings"></i></button>
+      </div>
     </header>
 
-    <div id="app">
-      <section class="hero" aria-label="ISS Observer overview">
-        <div class="hero__content">
-          <div class="hero__brand">
-            <div class="hero__brand-glow" aria-hidden="true"></div>
-            <span class="iss-icon hero__icon">
-              <img src="/iss-icon.svg" alt="ISS Observer icon" width="44" height="44" />
-            </span>
-            <h1>ISS Observer</h1>
-            <span class="version-pill">v1.4.2</span>
+    <aside id="example-banner" hidden aria-label="Orbit replay">
+      <i data-lucide="orbit"></i>
+      <h2>Orbit update needed</h2>
+      <p role="status"></p>
+      <div class="row">
+        <button data-open="about" class="primary">Update orbit</button>
+        <button id="example-start" class="secondary">Explore example</button>
+      </div>
+    </aside>
+    <main id="tracker">
+      <section id="workspace" data-view="globe" aria-label="ISS tracker">
+        <canvas id="stars" aria-hidden="true"></canvas>
+        <div class="summary">
+          <div class="tracking-info">
+            <button id="status" data-open="about" title="Orbital data source">Tracking</button>
+            <span id="utc"></span>
           </div>
-          <p class="hero__subhead">
-            Real-time International Space Station tracking with personalized pass predictions and visibility analysis.
-          </p>
-          <div class="hero__status">
-            <div class="hero__status-item">
-              <span class="label">ISS STATUS</span>
-              <p id="iss-status" class="status-live">Loading orbital data...</p>
+          <h1>International <br/>Space Station</h1>
+          <div class="conditions">
+            <span id="sunlight"><i data-lucide="sun"></i><i data-lucide="moon"></i><span></span></span>
+            <span><i data-lucide="orbit"></i>Orbit <span id="orbit-count"></span></span>
+          </div>
+          <dl class="telemetry">
+            <div><dt><i data-lucide="arrow-up-from-line"></i>Altitude</dt><dd id="altitude">—</dd></div>
+            <div><dt><i data-lucide="gauge"></i>Velocity</dt><dd id="velocity">—</dd></div>
+            <div><dt><i data-lucide="globe"></i>Latitude</dt><dd id="latitude">—</dd></div>
+            <div><dt><i data-lucide="globe"></i>Longitude</dt><dd id="longitude">—</dd></div>
+          </dl>
+          <button id="subpoint" data-open="position-info" title="View position details">
+            <i data-lucide="map-pin"></i><span id="region"></span><i data-lucide="chevron-right"></i>
+          </button>
+          <button id="next" class="next">
+            <span class="next-label"><i data-lucide="telescope"></i><span id="next-label">Next visible pass</span></span>
+            <strong id="countdown">—</strong>
+            <span id="next-pass"></span>
+            <i data-lucide="arrow-up-right"></i>
+          </button>
+        </div>
+        <div class="visual">
+          <div id="viewport" tabindex="0" role="region">
+            <div id="halo" hidden></div>
+            <canvas id="earth" aria-hidden="true"></canvas>
+            <canvas id="geography" hidden aria-hidden="true"></canvas>
+            <canvas id="tracks" aria-hidden="true"></canvas>
+            <button id="observer" data-open="location" aria-label="Change observer location" title="Change observer location" hidden><span></span></button>
+            <div id="pick-target" hidden><i data-lucide="crosshair"></i></div>
+            <button id="station" data-open="position-info" aria-label="ISS station details" title="Station details" hidden>
+              <img src="./src/assets/station.svg" alt="" draggable="false"/><span>ISS</span>
+            </button>
+          </div>
+          <div class="view-switch switch" role="group" aria-label="Earth view">
+            <button data-mode="globe"><i data-lucide="globe"></i>3D Globe</button>
+            <button data-mode="map"><i data-lucide="map"></i>2D Map</button>
+          </div>
+          <div class="tools">
+            <div class="tool-group">
+              <button id="zoom-in" title="Zoom in" aria-label="Zoom in"><i data-lucide="plus"></i></button>
+              <button id="zoom-out" title="Zoom out" aria-label="Zoom out"><i data-lucide="minus"></i></button>
             </div>
-            <div class="hero__status-item">
-              <span class="label">NEXT VISIBLE PASS</span>
-              <p id="next-pass">Calculating passes...</p>
+            <div class="tool-group">
+              <button id="center-iss" title="Center on ISS" aria-label="Center on ISS"><i data-lucide="crosshair"></i></button>
+              <button id="center-user" title="Center on observer" aria-label="Center on observer"><i data-lucide="locate-fixed"></i></button>
+              <button id="reset" title="Reset view" aria-label="Reset view"><i data-lucide="scan"></i></button>
             </div>
-            <div class="hero__status-item">
-              <span class="label">VISIBILITY NOW</span>
-              <p id="visibility-state">--</p>
+            <button class="tool-group" id="layers-toggle" title="Map layers" aria-label="Map layers" aria-controls="layers" aria-expanded="false"><i data-lucide="layers"></i></button>
+            <div id="layers" hidden>
+              <h2>Map layers</h2>
+              <label>Orbit path <input type="checkbox" data-layer="path"/></label>
+              <label title="Where the ISS is above your viewing limit, even in daylight">Line of sight <input type="checkbox" data-layer="footprint"/></label>
+              <label>Clouds <input type="checkbox" data-layer="clouds"/></label>
+              <label>Day and night <input type="checkbox" data-layer="sun"/></label>
+              <label>Places and borders <input type="checkbox" data-layer="geography"/></label>
             </div>
-            <div class="hero__status-item">
-              <span class="label">COUNTDOWN</span>
-              <p id="countdown">--</p>
-            </div>
+          </div>
+          <div id="pick-bar" hidden>
+            <span id="pick-instructions">Tap Earth or move the crosshair</span>
+            <button id="pick-center">Use center</button>
+            <button id="cancel-pick" title="Cancel" aria-label="Cancel location selection"><i data-lucide="x"></i></button>
+          </div>
+          <div id="legend">
+            <span data-key="path">Past orbit</span><span data-key="path">Predicted orbit</span>
+            <span data-key="footprint" hidden>Line of sight</span>
           </div>
         </div>
       </section>
+      <section class="timeline" aria-label="Orbit playback">
+        <div class="playback">
+          <button id="play" aria-label="Pause" title="Pause"><i data-lucide="pause"></i><i data-lucide="play"></i></button>
+          <label class="speed">
+            <select id="speed" aria-label="Playback speed">
+              <option value="1">1×</option><option value="10">10×</option><option value="60">60×</option><option value="300">300×</option>
+            </select><i data-lucide="chevron-down"></i>
+          </label>
+        </div>
+        <div class="ruler">
+          <div id="ticks" aria-hidden="true"></div>
+          <div class="playhead"></div>
+          <input type="range" id="seek" min="-5400" max="5400" step="1" value="0" aria-label="Orbit playback time"/>
+        </div>
+        <button id="live" title="Return to the current time"><i data-lucide="radio"></i><span>Live</span></button>
+      </section>
+    </main>
 
-      <main>
-        <section class="panel location-panel" aria-labelledby="location-heading">
-          <div class="panel__header">
-            <h2 id="location-heading" class="section-title">LOCATION</h2>
+    <main id="passes" hidden>
+      <div class="page-heading">
+        <div>
+          <button data-open="location" class="place"><i data-lucide="map-pin"></i><span id="passes-location"></span><i data-lucide="chevron-down"></i></button>
+          <h1 id="pass-title">Upcoming passes</h1>
+          <p id="pass-zone"></p>
+        </div>
+        <div role="group" class="switch" aria-label="Filter passes">
+          <button data-filter="all" aria-pressed="true">All</button>
+          <button data-filter="visible">Visible</button>
+          <button data-filter="best"><i data-lucide="star"></i>Top picks</button>
+        </div>
+      </div>
+      <div id="share-banner" hidden><span role="status"></span><button title="Dismiss" aria-label="Dismiss"><i data-lucide="x"></i></button></div>
+      <div class="pass-context">
+        <p id="station-status"></p>
+        <button type="button" id="forecast-toggle" data-clouds aria-pressed="false"><i data-lucide="cloud"></i>Cloud cover</button>
+        <label>Clear sky above
+          <select data-setting="minimum" aria-label="Minimum viewing elevation">
+            <option value="0">0°</option><option value="10">10°</option><option value="20">20°</option>
+            <option value="30">30°</option><option value="45">45°</option>
+          </select>
+        </label>
+      </div>
+      <p id="forecast-source" hidden>Cloud cover from <a href="https://www.met.no/en">MET Norway</a> · Rounded forecasts · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Visibility labels assume a clear sky.</p>
+      <div id="schedule"></div>
+    </main>
+
+    <main id="sky" hidden>
+      <div id="sky-empty" hidden>
+        <i data-lucide="telescope"></i>
+        <h1>Sky view</h1>
+        <p></p>
+        <button class="secondary" data-open="location">Change location</button>
+        <button class="secondary" data-open="about">Check orbit data</button>
+      </div>
+      <div class="sky-layout" hidden>
+        <div class="sky-heading">
+          <button data-open="location" class="place"><i data-lucide="map-pin"></i><span id="sky-place"></span><i data-lucide="chevron-down"></i></button>
+          <div class="sky-title">
+            <h1>Sky view</h1>
+            <button id="watch-open" aria-haspopup="dialog" hidden><i data-lucide="scan-eye"></i>Watch pass</button>
           </div>
-          <div class="location-current">
-            <span id="location-name" class="location-current__name">Seattle, WA</span>
-            <span id="location-coords" class="location-current__coords"></span>
-          </div>
-          <div class="location-panel__controls">
-            <div class="button-row button-row--top">
-              <button id="use-location" class="button button--location" type="button">Use my location</button>
-            </div>
-            <label class="field">
-              <span>Search by city or place</span>
-              <input id="location-search" type="text" placeholder="Seattle, WA" autocomplete="off" />
+          <div class="pass-select">
+            <button class="square" id="sky-prev" title="Previous pass" aria-label="Previous pass"><i data-lucide="chevron-left"></i></button>
+            <label>
+              <span id="sky-date"></span><i data-lucide="chevron-down"></i>
+              <select id="sky-select" aria-label="Choose a pass"></select>
             </label>
-            <div class="field-group">
-              <label class="field">
-                <span>Latitude</span>
-                <input id="location-lat" type="number" step="0.0001" min="-90" max="90" placeholder="47.6062" />
-              </label>
-              <label class="field">
-                <span>Longitude</span>
-                <input id="location-lon" type="number" step="0.0001" min="-180" max="180" placeholder="-122.3321" />
-              </label>
-            </div>
-            <div class="button-row">
-              <button id="apply-location" class="button" type="button">Update predictions</button>
-            </div>
-            <p id="location-feedback" class="helper-text" role="status" aria-live="polite"></p>
+            <button class="square" id="sky-next" title="Next pass" aria-label="Next pass"><i data-lucide="chevron-right"></i></button>
           </div>
-        </section>
-
-        <section class="panel" aria-labelledby="top-picks-heading">
-          <div class="panel__header">
-            <h2 id="top-picks-heading" class="section-title">TOP PICKS</h2>
-            <p class="section-description">Best upcoming viewing opportunities ranked by elevation, duration, and sky darkness.</p>
-          </div>
-          <div id="top-picks" class="top-picks"></div>
-        </section>
-
-        <section class="panel visualization" aria-labelledby="visualization-heading">
-          <div class="panel__header">
-            <h2 id="visualization-heading" class="section-title">LIVE VISUALIZATION</h2>
-            <p class="section-description">Synchronized 2D ground track and interactive 3D globe with real-time ISS position.</p>
-          </div>
-          <div class="visualization__controls">
-            <button id="toggle-view" class="button" type="button">Toggle 2D / 3D</button>
-            <button id="center-iss" class="button" type="button">Center on ISS</button>
-            <button id="center-user" class="button" type="button">My location</button>
-          </div>
-          <div class="visualization__grid">
-            <div class="visualization__map-container">
-              <div class="map" id="map" role="region" aria-label="2D world map"></div>
-            </div>
-            <div class="visualization__globe-container">
-              <div class="globe" id="globe" role="region" aria-label="3D globe"></div>
-              <div class="globe-zoom-controls">
-                <button id="globe-zoom-in" class="button button--zoom" type="button" aria-label="Globe zoom in">+</button>
-                <button id="globe-zoom-out" class="button button--zoom" type="button" aria-label="Globe zoom out">&minus;</button>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <section class="panel" aria-labelledby="passes-heading">
-          <div class="panel__header">
-            <h2 id="passes-heading" class="section-title">UPCOMING PASSES</h2>
-            <p class="section-description">
-              Detailed rise, peak, and set times for your location. Visible passes require dark skies and a sunlit ISS.
-            </p>
-          </div>
-          <div id="share-banner" class="share-banner" hidden>
-            <svg class="share-banner__icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
-              <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
-            </svg>
-            <p id="share-banner-text" class="share-banner__text" role="status" aria-live="polite"></p>
-            <button id="share-banner-dismiss" class="share-banner__dismiss" type="button" aria-label="Dismiss shared pass notice">&times;</button>
-          </div>
-          <div id="passes" class="passes"></div>
-        </section>
-
-      </main>
-
-      <!-- App Footer — VASEY/AI Brand Identity -->
-      <footer class="app-footer">
-        <div class="footer-divider"></div>
-        <div class="footer-brand-row">
-
-          <!-- Vasey Multimedia — VM Monogram -->
-          <a href="https://vaseymultimedia.com" target="_blank" rel="noopener" class="footer-logo" aria-label="Vasey Multimedia">
-            <svg class="footer-logo-vm" viewBox="0 0 688 592" xmlns="http://www.w3.org/2000/svg">
-              <g transform="translate(0,592) scale(0.1,-0.1)" fill="currentColor" color="var(--text-secondary)">
-                <path d="M20 3827 l0 -2073 251 -265 c138 -145 281 -299 317 -341 37 -42 70
--76 74 -75 3 1 8 851 10 1889 2 1038 8 1891 12 1895 5 4 11 2 13 -5 3 -7 51
--70 106 -139 144 -178 444 -556 611 -767 77 -98 193 -245 257 -325 64 -80 223
--281 353 -446 130 -165 301 -381 380 -480 78 -99 205 -261 282 -359 76 -99
-176 -227 222 -285 46 -58 104 -133 130 -166 323 -418 405 -517 415 -499 13 24
-111 152 237 309 83 104 193 244 345 438 22 29 76 97 120 153 44 56 116 148
-160 205 44 57 213 270 375 474 162 203 307 386 322 405 15 19 89 112 165 207
-76 94 174 218 217 275 44 57 202 258 350 447 317 403 353 448 409 521 l42 55
-3 -1903 c1 -1047 6 -1902 10 -1900 4 2 50 50 102 108 52 58 184 197 294 310
-110 113 211 221 225 241 l26 35 0 225 c0 123 -1 1053 -2 2067 l-3 1842 -323 0
-c-309 0 -323 -1 -332 -19 -6 -11 -57 -79 -115 -151 -126 -158 -178 -226 -377
--486 -83 -109 -191 -249 -240 -311 -48 -61 -166 -212 -262 -335 -197 -251
--337 -430 -522 -663 -70 -88 -146 -186 -170 -217 -120 -155 -371 -476 -528
--673 -96 -121 -198 -249 -226 -285 -28 -36 -111 -140 -184 -232 l-133 -166
--27 31 c-15 18 -49 61 -77 97 -27 36 -103 133 -169 216 -66 82 -164 206 -217
-275 -53 68 -170 216 -258 329 -89 113 -276 354 -417 535 -141 182 -289 371
--328 420 -39 50 -128 162 -196 250 -69 88 -181 232 -250 319 -68 87 -221 283
--339 435 -119 152 -271 345 -338 429 -67 84 -129 164 -138 177 l-16 25 -324 0
--324 0 0 -2073z M1209 5883 c5 -10 66 -90 136 -178 69 -88 176 -225 238 -305
-61 -80 146 -188 187 -241 41 -52 106 -136 145 -185 38 -49 121 -155 185 -235
-63 -80 141 -179 172 -220 62 -79 308 -394 532 -679 213 -272 298 -381 471
--603 88 -114 162 -206 165 -206 3 0 21 21 41 47 19 26 109 141 200 256 90 115
-247 315 348 445 236 302 465 594 547 696 102 128 375 474 563 716 96 123 216
-276 266 339 50 63 136 171 190 240 l98 125 -374 3 c-292 2 -375 0 -380 -10 -4
--7 -102 -132 -218 -278 -116 -146 -223 -281 -238 -301 -98 -128 -269 -345
--333 -423 -41 -50 -93 -116 -115 -146 -22 -30 -78 -102 -125 -160 -78 -96
--186 -232 -388 -490 -41 -52 -79 -95 -83 -95 -5 0 -46 48 -91 106 -101 129
--455 578 -750 949 -509 643 -621 786 -642 817 l-21 33 -368 0 c-347 0 -367 -1
--358 -17z M1130 2171 l0 -1484 163 -166 c156 -159 343 -353 437 -453 25 -27
-48 -48 53 -48 4 0 7 637 7 1415 l0 1415 -33 37 c-19 21 -151 184 -295 363
--144 179 -277 343 -296 365 l-35 40 -1 -1484z M5633 3532 c-50 -64 -193 -245
--317 -401 l-226 -284 0 -1413 c0 -887 4 -1414 10 -1414 5 0 13 6 17 14 10 18
-110 125 267 286 66 69 175 181 241 250 l120 125 -3 1478 c-1 812 -5 1477 -10
-1476 -4 0 -48 -53 -99 -117z"/>
-              </g>
-            </svg>
-          </a>
-
-          <div class="footer-logo-sep"></div>
-
-          <!-- VASEY/AI — V/AI Monogram -->
-          <a href="https://vasey.ai" target="_blank" rel="noopener" class="footer-logo" aria-label="VASEY/AI">
-            <svg class="footer-logo-vai" viewBox="0 0 1080 1080" xmlns="http://www.w3.org/2000/svg">
-              <g transform="translate(0,1080) scale(0.1,-0.1)">
-                <path d="M5797 7988 c-15 -12 -38 -53 -162 -283 -26 -49 -75 -139 -108 -200 -58 -107 -233 -435 -334 -625 -84 -157 -278 -521 -311 -580 -16 -30 -127 -239 -247 -465 -119 -225 -233 -439 -252 -475 -20 -36 -76 -141 -125 -235 -50 -93 -105 -197 -123 -230 -18 -33 -73 -136 -123 -230 -49 -93 -99 -187 -111 -209 -12 -21 -62 -114 -111 -206 -49 -92 -97 -183 -108 -201 -10 -19 -42 -78 -72 -131 -29 -54 -59 -98 -66 -98 -17 0 -34 32 -34 61 0 21 63 146 190 379 196 358 240 441 240 454 0 13 -482 978 -500 1001 -5 6 -74 141 -155 300 -81 160 -195 382 -253 495 -58 113 -134 262 -168 332 -35 70 -71 131 -81 136 -20 11 -983 3 -983 -7 0 -3 31 -62 68 -131 37 -69 103 -192 146 -275 44 -82 129 -244 191 -360 62 -115 143 -268 180 -340 37 -71 103 -195 145 -275 43 -80 105 -199 140 -265 35 -66 82 -156 105 -200 24 -44 118 -224 210 -400 92 -176 202 -385 245 -465 42 -80 119 -226 171 -325 51 -99 133 -256 181 -350 49 -93 147 -286 218 -427 115 -227 134 -258 154 -258 20 0 39 29 136 208 62 114 166 304 230 422 175 321 310 571 380 705 35 66 148 280 253 475 104 195 208 391 232 435 23 44 102 193 175 330 73 138 182 342 243 455 61 113 122 225 135 250 67 125 125 232 162 300 22 41 70 134 107 205 36 72 181 346 323 610 141 264 280 524 309 578 29 54 50 105 47 113 -5 12 -73 14 -439 14 -331 0 -437 -3 -450 -12z M8839 6962 c-42 -20 -114 -55 -160 -76 -152 -71 -473 -226 -529 -256 l-55 -29 -9 -318 c-5 -180 -5 -886 0 -1618 l9 -1300 420 0 420 0 0 1814 c0 1201 -3 1815 -10 1817 -5 1 -44 -14 -86 -34z M5983 6518 c-5 -7 -26 -44 -45 -83 -20 -38 -106 -200 -191 -359 -86 -158 -159 -297 -162 -307 -6 -17 98 -224 285 -574 15 -27 57 -109 94 -182 36 -72 74 -141 84 -152 17 -19 29 -20 424 -22 224 -2 410 0 414 4 3 3 -9 34 -29 69 -41 74 -313 594 -447 853 -265 515 -399 765 -410 765 -4 0 -12 -6 -17 -12z M5066 4761 c-19 -7 -101 -146 -281 -474 -76 -139 -105 -201 -97 -209 7 -7 487 -10 1571 -10 859 -1 1564 2 1567 5 4 3 -16 45 -44 94 -27 48 -74 135 -105 193 -130 249 -200 376 -215 393 -14 16 -83 17 -1196 16 -650 0 -1189 -4 -1200 -8z M6450 3977 c0 -8 15 -43 33 -78 19 -35 78 -149 132 -254 54 -104 101 -194 105 -200 9 -12 97 -182 323 -620 206 -401 225 -435 251 -444 12 -4 227 -5 479 -3 l457 4 -86 167 c-124 237 -179 341 -244 461 -31 58 -85 159 -120 225 -34 66 -79 152 -100 190 -21 39 -75 142 -120 230 -46 87 -104 195 -130 240 l-46 80 -49 6 c-28 3 -238 7 -467 8 -355 2 -418 0 -418 -12z" fill="currentColor" color="var(--text-secondary)"/>
-              </g>
-            </svg>
-          </a>
-
         </div>
-
-        <div class="footer-suite-tag">A VASEY/AI Production</div>
-        <div class="footer-app-tag">ISS Observer v1.4.2 · Real-Time ISS Tracker</div>
-        <div class="footer-copyright">
-          © 2026 <a href="https://vaseymultimedia.com" target="_blank" rel="noopener">VASEY Multimedia</a>. All rights reserved.<br>
-          Designed &amp; engineered by <a href="https://vasey.ai" target="_blank" rel="noopener">VASEY/AI</a>
+        <div class="sky-stage">
+          <div id="sky-plot">
+            <canvas id="sky-dome" width="1120" height="1120" role="img" aria-describedby="sky-instructions"></canvas>
+            <span id="sky-marker" aria-hidden="true"></span>
+          </div>
+          <div class="sky-key">
+            <span>Visible path</span><span>Out of view</span>
+            <button id="sky-labels" aria-pressed="true" title="Show sky labels"><i data-lucide="tags"></i>Labels</button>
+          </div>
         </div>
+        <section class="sky-guide" aria-label="Viewing guide">
+          <div class="sky-window">
+            <span id="sky-condition" class="badge"></span>
+            <span id="sky-duration"></span>
+          </div>
+          <div id="sky-cues"></div>
+          <div class="sky-conditions">
+            <span id="moon" hidden><i data-lucide="moon"></i><span></span></span>
+            <button type="button" id="sky-clouds" data-clouds><i data-lucide="cloud"></i><span>Check clouds</span></button>
+          </div>
+          <p id="sky-note"></p>
+          <p id="sky-instructions">Hold your screen flat with N toward true north. The ring is your horizon and the center is overhead. Tap the path to see when to look.</p>
+          <div class="row">
+            <button class="secondary" id="sky-calendar"><i data-lucide="calendar-plus"></i>Add to calendar</button>
+            <button class="secondary" id="sky-share"><i data-lucide="share-2"></i>Share</button>
+          </div>
+        </section>
+        <section class="sky-player" aria-label="Follow the pass">
+          <button id="sky-play" class="square" aria-label="Play pass at 30 times speed" title="Play pass at 30×">
+            <i data-lucide="play"></i><i data-lucide="pause"></i>
+          </button>
+          <div class="sky-seek">
+            <div><span id="sky-time"></span><span id="sky-direction"></span></div>
+            <input id="sky-progress" type="range" aria-label="Time along the sky path" min="0" step="1"/>
+          </div>
+          <button class="square" id="sky-follow" title="Follow live ISS position" aria-label="Follow live ISS position" hidden><i data-lucide="radio"></i>Live</button>
+        </section>
+      </div>
+    </main>
+
+    <dialog id="watch" aria-labelledby="watch-title">
+      <header>
+        <h2 id="watch-title"><i data-lucide="scan-eye"></i>Watch pass</h2>
+        <span id="watch-place"></span>
+        <button class="close" aria-label="Close watch view" autofocus><i data-lucide="x"></i></button>
+      </header>
+      <div class="watch-body">
+        <section class="watch-reading" aria-label="Viewing window">
+          <div id="watch-state" role="status"></div>
+          <div id="watch-clock" role="timer" aria-labelledby="watch-state"></div>
+          <div id="watch-direction"></div>
+          <div class="watch-window">
+            <span id="watch-date"></span>
+            <div class="watch-times">
+              <span id="watch-start"></span>
+              <span class="watch-track"><span></span></span>
+              <span id="watch-end"></span>
+            </div>
+          </div>
+        </section>
+        <figure class="watch-chart">
+          <div id="watch-plot">
+            <canvas id="watch-dome" role="img" width="1120" height="1120" aria-describedby="watch-orientation"></canvas>
+            <span id="watch-marker" class="lit" aria-hidden="true"></span>
+          </div>
+          <figcaption id="watch-orientation">Point N toward true north. The center is overhead.</figcaption>
+        </figure>
+      </div>
+      <footer>
+        <div class="watch-options">
+          <button id="watch-red" aria-pressed="false"><i data-lucide="flashlight"></i>Red light</button>
+          <button id="watch-awake" aria-pressed="false" aria-describedby="watch-hint" hidden><i data-lucide="smartphone"></i>Keep awake</button>
+        </div>
+        <p id="watch-hint" role="status"></p>
       </footer>
+    </dialog>
 
-      <div id="toast" class="toast" role="status" aria-live="polite"></div>
-    </div>
-
-    <script>
-      window.VASEY_CONFIG = {
-        nominatimEmail: ''
-      };
-    </script>
+    <dialog id="position-info" aria-labelledby="position-title">
+      <button class="close" aria-label="Close position details"><i data-lucide="x"></i></button>
+      <h2 id="position-title">Station details</h2>
+      <p id="position-stamp"></p>
+      <dl class="facts">
+        <div><dt>Ground below</dt><dd id="position-region"></dd></div>
+        <div><dt>Orbit period</dt><dd id="period"></dd></div>
+        <div><dt>Inclination</dt><dd id="inclination"></dd></div>
+      </dl>
+      <h3 id="position-observer"></h3>
+      <dl class="facts">
+        <div><dt>Distance to ISS</dt><dd id="range"></dd></div>
+        <div><dt>Direction</dt><dd id="bearing"></dd></div>
+        <div><dt>Elevation</dt><dd id="elevation"></dd></div>
+      </dl>
+      <p id="position-note"></p>
+      <small>Region names are approximate near coastlines and borders. Distance is a straight line from your observer location.</small>
+      <button id="position-passes" class="secondary"><i data-lucide="calendar-days"></i>View upcoming passes</button>
+    </dialog>
+    <dialog id="settings" aria-labelledby="settings-title">
+      <h2 id="settings-title">Settings</h2>
+      <button class="close" aria-label="Close settings"><i data-lucide="x"></i></button>
+      <label>Units<select data-setting="units"><option value="metric">Metric (km, km/h)</option><option value="imperial">Imperial (mi, mph)</option></select></label>
+      <label>Position update interval<select data-setting="updateRate"><option value="1000">1 second</option><option value="5000">5 seconds</option><option value="10000">10 seconds</option></select></label>
+      <label>Time zone<select data-setting="timeZone"><option value="observer">Observer when available</option><option value="device">This device</option><option value="UTC">UTC</option></select></label>
+      <label>Pass times<select data-setting="timeFormat"><option value="24">24 hour</option><option value="12">12 hour</option></select></label>
+      <label>Clear sky above<select data-setting="minimum">
+        <option value="0">0° · Open horizon</option><option value="10">10° · Low obstacles</option>
+        <option value="20">20° · Trees or buildings</option><option value="30">30° · Limited view</option>
+        <option value="45">45° · High passes</option>
+      </select></label>
+      <label>Calendar reminders<select data-setting="reminder"><option value="0">Off</option><option value="5">5 minutes before</option><option value="10">10 minutes before</option><option value="15">15 minutes before</option></select></label>
+      <label>Earth view<select data-setting="view"><option value="globe">3D Globe</option><option value="map">2D Map</option></select></label>
+      <p>Visibility estimates use your clear sky limit. Reminders apply to new calendar exports. Preferences stay on this device.</p>
+    </dialog>
+    <dialog id="location" aria-labelledby="location-title">
+      <h2 id="location-title">Observer location</h2>
+      <button class="close" aria-label="Close location"><i data-lucide="x"></i></button>
+      <form id="search-form">
+        <label for="location-search">Find a city or paste coordinates</label>
+        <div class="row">
+          <input id="location-search" type="search" placeholder="City or latitude, longitude" autocomplete="off" required/>
+          <button aria-label="Find on device" title="Find on device" class="primary"><i data-lucide="search"></i></button>
+        </div>
+        <div id="results"></div>
+        <button id="online-search" type="button" hidden>Search online with OpenStreetMap <i data-lucide="arrow-up-right"></i></button>
+      </form>
+      <div class="row location-options">
+        <button id="use-location" class="secondary" aria-describedby="location-feedback"><i data-lucide="locate-fixed"></i><span>Use my location</span></button>
+        <button id="pick-location" class="secondary"><i data-lucide="map-pin"></i>Pick on Earth</button>
+      </div>
+      <p id="location-feedback" role="status" aria-live="polite"></p>
+      <a id="open-tracker" target="_blank" rel="noopener noreferrer" hidden>Open in new tab <i data-lucide="arrow-up-right"></i></a>
+      <div id="saved-places">
+        <div class="saved-heading"><h3>Saved places</h3><button id="save-place"><i data-lucide="star"></i><span>Save current</span></button></div>
+        <div id="saved-list"></div>
+      </div>
+      <form id="coords-form">
+        <div class="row">
+          <label>Latitude<input id="location-lat" type="number" required step="any" min="-90" max="90"/></label>
+          <label>Longitude<input id="location-lon" type="number" required step="any" min="-180" max="180"/></label>
+        </div>
+        <label>Name <span>(optional)</span><input id="location-title-input" type="text" maxlength="80" placeholder="Observing spot"/></label>
+        <button class="primary">Use coordinates</button>
+      </form>
+      <small>Local search uses <a href="https://www.geonames.org/" target="_blank" rel="noopener">GeoNames</a> and Natural Earth. Online searches send the entered place name to <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>.</small>
+    </dialog>
+    <dialog id="share" aria-labelledby="share-title">
+      <button class="close" aria-label="Close sharing"><i data-lucide="x"></i></button>
+      <h2 id="share-title">Share this pass</h2>
+      <p>The link includes the pass time, viewing limit and coordinates below. Anyone with the link can read them.</p>
+      <label>Location detail
+        <select id="share-precision">
+          <option value="nearby">Nearby area</option>
+          <option value="precise">Precise location</option>
+        </select>
+      </label>
+      <output id="share-point" for="share-precision"></output>
+      <p id="share-hint"></p>
+      <label class="include-name"><input type="checkbox" id="share-name"/><span>Include name · <strong id="share-label"></strong></span></label>
+      <div class="row">
+        <button id="share-copy" class="primary"><i data-lucide="copy"></i>Copy link</button>
+        <button id="share-native" class="secondary" hidden><i data-lucide="share-2"></i>Share</button>
+      </div>
+    </dialog>
+    <dialog id="forecast" aria-labelledby="forecast-title">
+      <button class="close" aria-label="Close cloud forecast"><i data-lucide="x"></i></button>
+      <h2 id="forecast-title">Cloud cover</h2>
+      <p>Check the forecast near your observer location at <strong id="forecast-location"></strong> for all upcoming passes.</p>
+      <p id="forecast-privacy">MET Norway receives these rounded coordinates and your IP address when you request the forecast. Results are cached on this device for at least three hours.</p>
+      <p id="forecast-status" role="status"></p>
+      <button class="primary" id="forecast-load">Get cloud forecast</button>
+      <small>Cloud cover estimates the share of sky covered by clouds. We round the closest forecast to the pass peak. Visibility and pass scores assume clear skies.</small>
+      <small>Data from <a href="https://www.met.no/en">MET Norway</a> under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> · <a href="https://api.met.no/doc/TermsOfService">Data policy</a></small>
+    </dialog>
+    <dialog id="about" aria-labelledby="about-title">
+      <button class="close" aria-label="Close about"><i data-lucide="x"></i></button>
+      <img src="/icon-192.png" width="80" height="80" alt=""/>
+      <h2 id="about-title">ISS Observer</h2>
+      <p>Track the International Space Station (NORAD 25544) and find out when to look up. Drag Earth to explore, tap the station for details or move the timeline up to 90 minutes either side of now.</p>
+      <h3>Orbit data</h3>
+      <p id="source" role="status"></p>
+      <div class="row orbit-actions">
+        <button id="refresh" class="secondary"><i data-lucide="refresh-cw"></i>Refresh</button>
+        <button id="open-file" class="secondary" aria-describedby="file-hint"><i data-lucide="folder-open"></i>Import file</button>
+        <input type="file" id="orbit-file" accept=".csv,.txt,.tle" aria-label="ISS orbital elements" hidden/>
+      </div>
+      <small id="file-hint">For offline use, import a recent ISS GP CSV or TLE. Files stay on this device.</small>
+      <small id="offline-help" hidden>When connected, <a id="get-record" target="_blank" rel="noopener noreferrer">get the ISS CSV from CelesTrak</a> and select Import file. Allow at least two hours between downloads.</small>
+      <p>Positions and pass times are estimates from satellite.js. The viewing window starts when the ISS is sunlit, the Sun is at least 6° below your horizon and the ISS clears your viewing limit. Clouds and obstacles can still hide the station.</p>
+      <h3>Sky view</h3>
+      <p>Orange shows the predicted viewing window. The dashed line shows the rest of the flight. Sky positions use Astronomy Engine and the Yale Bright Star Catalog. Optional cloud forecasts use rounded <a href="https://www.met.no/en">MET Norway</a> data.</p>
+      <small>Choose Watch pass for a live countdown and directions. Red light tints that screen. On supported devices, Keep awake is optional and lasts up to 15 minutes.</small>
+      <h3>Earth imagery</h3>
+      <p>The globe starts with studio lighting. Turn on Day and night in Map layers for solar shading at the selected time. The cloud texture is static. Line of sight shows where the ISS is above the chosen elevation, including in daylight.</p>
+      <small>Textures adapted from <a href="https://www.solarsystemscope.com/textures/">Solar System Scope</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). Geography from Natural Earth. City search uses a compact, rounded <a href="https://www.geonames.org/">GeoNames</a> index. GeoNames and MET Norway data are licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. <a href="/licenses.txt" id="licenses" hidden>Software licenses</a></small>
+      <button type="button" class="secondary" id="about-done">Done</button>
+      <footer>ISS Observer v__APP_VERSION__ · VASEY/SPACE<br/>© 2026 <a href="https://vaseymultimedia.com">VASEY Multimedia</a> · <a href="https://vasey.ai">VASEY/AI</a></footer>
+    </dialog>
+    <div id="toast" role="status"></div>
     <script type="module" src="./src/main.js"></script>
   </body>
 </html>

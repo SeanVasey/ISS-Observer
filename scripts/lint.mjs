@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 const execFileAsync = promisify(execFile);
 const root = fileURLToPath(new URL('..', import.meta.url));
 
-const ignore = new Set(['node_modules', 'dist', '.git']);
+const ignore = new Set(['node_modules', 'dist', '.git', '.analysis', 'artifacts']);
 
 const listFiles = async (dir) => {
   const entries = await readdir(dir, { withFileTypes: true });
@@ -26,7 +26,7 @@ const listFiles = async (dir) => {
 
 const run = async () => {
   const files = await listFiles(root);
-  const targets = files.filter((file) => file.endsWith('.js'));
+  const targets = files.filter((file) => file.endsWith('.js') || file.endsWith('.mjs'));
 
   if (!targets.length) {
     console.log('No JavaScript files to lint.');

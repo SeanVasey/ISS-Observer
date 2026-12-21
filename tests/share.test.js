@@ -19,6 +19,18 @@ const makePass = (startIso, durationMinutes = 10) => {
 };
 
 describe('share link params', () => {
+  it('can share a rounded point without its name and preserve a temporary viewing limit', () => {
+    const pass = makePass('2026-07-11T04:32:00.000Z');
+    const params = buildShareParams(observer, pass, '', { approximate: true, minimum: 20 });
+    assert.equal(params.get('lat'), '47.6');
+    assert.equal(params.get('lon'), '-122.3');
+    assert.equal(params.has('loc'), false);
+    assert.equal(parseShareParams('?' + params).minimum, 20);
+    assert.equal(parseShareParams('?lat=0&lon=0&min=0').minimum, 0);
+    for (const bad of ['', '-1', '17', 'Infinity', '30deg', '90']) {
+      assert.equal(parseShareParams('?lat=0&lon=0&min=' + bad).minimum, undefined);
+    }
+  });
   it('round-trips observer, pass time, and location name', () => {
     const pass = makePass('2026-07-11T04:32:00.000Z');
     const params = buildShareParams(observer, pass, 'Seattle, WA');

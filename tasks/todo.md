@@ -1,6 +1,21 @@
 # Task Plan
 
-## Current Session — 2026-07-10
+## Current Session — 2026-12-21
+
+- [x] Replace API-dependent views with local globe and ground track rendering.
+- [x] Redesign navigation, playback, pass details and responsive layouts.
+- [x] Build and validate the viewing-port mark and app icon family.
+- [x] Add sky directions, obstruction limits, local times, saved places and optional cloud cover.
+- [x] Validate passes and celestial landmarks against frozen Skyfield calculations.
+- [x] Deliver the interactive offline download and document data freshness, providers and licenses.
+- [x] Exercise worker fallback, interrupted upgrades and current and expired offline states.
+- [x] Bring countdown, viewing bearings and live sky position onto one screen for use outside.
+- [x] Make dim red lighting and a timed screen wake lock optional, with clear off and failure states.
+- [x] Exercise the viewing window boundaries, updated forecasts and offline use on all three browser engines.
+- [x] Reproduce location selection on phones, expose permission errors next to the button, center the chosen observer and test blocked, slow and successful requests.
+- [x] Package a four-page research brief, an offline renewal link and a standalone icon download.
+
+## Previous Session — 2026-07-10
 
 - [x] Fix broken share links: consume `pass` param, stop saved location from overriding URL coords, match shared pass with ±15 min TLE-drift tolerance
 - [x] Pin + highlight + scroll to the shared pass; dismissible banner explains matched / already-occurred / unmatched outcomes

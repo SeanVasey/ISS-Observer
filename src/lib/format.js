@@ -34,48 +34,61 @@ export const formatAltitude = (km, units) => {
 };
 
 export const formatSpeed = (kmPerSec, units) => {
-  if (units === 'imperial') {
-    return `${(kmPerSec * 2236.94).toFixed(0)} mph`;
+  const imperial = units === 'imperial';
+  const speed = Math.round(kmPerSec * (imperial ? 2236.94 : 3600));
+  return speed.toLocaleString('en-US') + (imperial ? ' mph' : ' km/h');
+};
+
+// Reuse the same formatters for live updates, the pass list and Sky view.
+const formatters = new Map();
+const clockFormat = (date, timeFormat, zone, withDate) => {
+  const key = [timeFormat, zone, withDate].join('|');
+  if (!formatters.has(key)) {
+    formatters.set(key, new Intl.DateTimeFormat(undefined, {
+      timeZone: zone,
+      hourCycle: timeFormat === '12' ? 'h12' : 'h23',
+      hour: timeFormat === '12' ? 'numeric' : '2-digit',
+      minute: '2-digit',
+      ...(withDate ? { weekday: 'short', month: 'short', day: 'numeric' } : { second: '2-digit' })
+    }));
   }
-  return `${kmPerSec.toFixed(2)} km/s`;
+  return formatters.get(key).format(date);
 };
 
-export const formatTime = (date, timeFormat) => {
-  const formatter = new Intl.DateTimeFormat(undefined, {
-    hour: 'numeric',
-    minute: '2-digit',
-    second: '2-digit',
-    hour12: timeFormat === '12'
-  });
-  return formatter.format(date);
+export const formatTime = (date, timeFormat, zone) => clockFormat(date, timeFormat, zone, false);
+export const formatDateTime = (date, timeFormat, zone) => clockFormat(date, timeFormat, zone, true);
+
+export const validZone = zone => {
+  if (typeof zone !== 'string' || !zone || zone.length > 64) return false;
+  try {
+    new Intl.DateTimeFormat(undefined, { timeZone: zone });
+    return true;
+  } catch {
+    return false;
+  }
 };
 
-export const formatDateTime = (date, timeFormat) => {
-  const formatter = new Intl.DateTimeFormat(undefined, {
-    weekday: 'short',
-    month: 'short',
-    day: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-    hour12: timeFormat === '12'
-  });
-  return formatter.format(date);
+export const displayZone = (settings, place) => {
+  if (settings.timeZone === 'UTC') return 'UTC';
+  if (settings.timeZone !== 'device' && validZone(place?.zone)) return place.zone;
+  return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
 };
 
-export const formatDuration = (seconds) => {
-  const minutes = Math.floor(seconds / 60);
-  const remaining = Math.round(seconds % 60);
-  return `${minutes}m ${remaining}s`;
+export const zoneLabel = (zone, date) => {
+  const parts = new Intl.DateTimeFormat(undefined, { timeZone: zone, timeZoneName: 'short' }).formatToParts(date);
+  return parts.find(p => p.type === 'timeZoneName')?.value || zone;
 };
 
-export const azimuthToCompass = (azimuthDeg) => {
-  const index = Math.round(azimuthDeg / 22.5) % 16;
-  return compassPoints[index];
+export const formatDuration = seconds => {
+  const total = Math.max(0, Math.round(seconds));
+  return `${Math.floor(total / 60)}m ${total % 60}s`;
 };
 
-export const formatAzimuth = (azimuthDeg) => {
-  return `${azimuthToCompass(azimuthDeg)} ${azimuthDeg.toFixed(0)}°`;
-};
+export const azimuthToCompass = azimuth =>
+  compassPoints[((Math.round(azimuth / 22.5) % 16) + 16) % 16];
+
+export const formatAzimuth = degrees =>
+  `${azimuthToCompass(degrees)} ${(Math.round(degrees) % 360 + 360) % 360}°`;
 
 export const scorePass = (maxElevation, durationSeconds, sunAltitudeDeg) => {
   const elevationScore = Math.min(maxElevation / 90, 1) * 50;
