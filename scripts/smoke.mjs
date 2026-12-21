@@ -6,6 +6,30 @@ import { chromium } from 'playwright';
 import { preview } from 'vite';
 import { initialElements } from '../src/lib/elements.js';
 
+async function checkPagesEntry(browser) {
+  const pages = 'https://example.test/ISS-Observer/';
+  const live = 'https://iss-observer.vercel.app/';
+  const html = await readFile(new URL('../pages.html', import.meta.url), 'utf8');
+  const config = await readFile(new URL('../_config.yml', import.meta.url), 'utf8');
+  assert.match(config, /^exclude:\n  - index\.html$/m);
+  assert.match(html, /^permalink: \/index\.html$/m);
+  const entry = html.replace(/^---\n[\s\S]*?\n---\n/, '');
+  const context = await browser.newContext();
+  await context.route('**/*', route => route.fulfill({
+    contentType: 'text/html',
+    body: route.request().url().startsWith(pages) ? entry : '<p>Destination</p>'
+  }));
+  const page = await context.newPage();
+  page.setDefaultTimeout(5000);
+  for (const hash of ['', '#sky', '#passes', '#tracker', '#lat=1&lon=2']) {
+    const request = page.waitForRequest(req => req.isNavigationRequest() && req.url().startsWith(live));
+    await page.goto(pages + '?lat=1&lon=2' + hash, { waitUntil: 'commit' });
+    await page.waitForURL(live + (hash.includes('lat=') ? '' : hash));
+    assert.equal((await request).headers().referer, undefined);
+  }
+  await context.close();
+}
+
 const server = await preview({ preview: { host: '127.0.0.1', port: 0 } });
 const url = 'http://127.0.0.1:' + server.httpServer.address().port;
 let browser;
@@ -208,7 +232,8 @@ try {
   await mobile.close();
   assert.deepEqual(errors, []);
   assert.deepEqual([...external].sort(), ['api.wheretheiss.at', 'celestrak.org']);
-  console.log('Keyless views, passes, preferences, sharing, mobile and offline reload passed.');
+  await checkPagesEntry(browser);
+  console.log('Keyless views, passes, preferences, sharing, mobile, offline reload and Pages entry passed.');
 } finally {
   await browser?.close();
   await server.close();
