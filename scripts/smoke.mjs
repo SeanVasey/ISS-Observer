@@ -11,21 +11,27 @@ import { initialElements } from '../src/lib/elements.js';
 // even after it has loaded the new HTML. Test the installed app offline so
 // a missing entry in the new precache also fails this check.
 async function checkInstalledArtwork(page) {
-  const actual = await page.evaluate(async () => {
+  const manifest = await page.getAttribute('[rel="manifest"]', 'href');
+  assert.match(manifest, /^\/assets\/manifest-[\w-]+\.json$/);
+  const canonical = JSON.parse(await readFile(new URL('../dist/manifest.json', import.meta.url), 'utf8'));
+  const installed = await page.evaluate(url => fetch(url).then(r => r.json()), manifest);
+  assert.deepEqual(installed, canonical);
+  assert.equal(installed.id, '/');
+  assert.equal(installed.start_url, '/');
+  const actual = await page.evaluate(async icons => {
     const images = [...document.querySelectorAll('.brand img, #about img')];
     await Promise.all(images.map(img => img.decode()));
-    const install = await fetch(document.querySelector('[rel="manifest"]').href).then(r => r.json());
     const paths = [
       ...images.map(img => img.src),
       ...Array.from(document.querySelectorAll('link[rel$="icon"]'), link => link.href),
-      ...install.icons.map(icon => icon.src)
+      ...icons.map(icon => icon.src)
     ];
     return Promise.all(paths.map(async src => {
       const bytes = await fetch(src).then(r => r.arrayBuffer());
       const hash = await crypto.subtle.digest('SHA-256', bytes);
       return { path: new URL(src, location.href).pathname, hash: [...new Uint8Array(hash)] };
     }));
-  });
+  }, installed.icons);
   const originals = ['iss-icon.svg', 'icon-192.png', 'favicon-96.png', 'favicon-32.png',
     'favicon-16.png', 'iss-icon-ios.svg', 'apple-touch-icon.png'];
   const install = JSON.parse(await readFile(new URL('../public/manifest.json', import.meta.url), 'utf8'));

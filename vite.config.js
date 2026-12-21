@@ -40,12 +40,17 @@ export default defineConfig({
         html.source = html.source.replaceAll(original, versioned);
         install = install.replaceAll(original, versioned);
       }
+      // Some 2.0 workers cache the manifest itself. New pages need a fresh
+      // URL, while existing installs can still check the original endpoint.
+      const ref = this.emitFile({ type: 'asset', name: 'manifest.json', source: install });
+      html.source = html.source.replace('"/manifest.json"', JSON.stringify('/' + this.getFileName(ref)));
       this.emitFile({ type: 'asset', fileName: 'manifest.json', source: install });
     },
     async writeBundle({ dir }, bundle) {
       const assets = Object.keys(bundle).filter(file => file.startsWith('assets/'));
       // Keep the public aliases available to old bookmarks without caching two copies.
-      const filesInPublic = (await readdir('public')).filter(file => file !== 'sw.js' && !isArtwork(file));
+      const filesInPublic = (await readdir('public')).filter(file =>
+        file !== 'sw.js' && file !== 'manifest.json' && !isArtwork(file));
       const shell = ['index.html', 'licenses.txt', ...filesInPublic];
       const licenses = ['world-atlas', 'topojson-client', 'lucide', '@fontsource-variable/inter',
         '@fontsource/ibm-plex-mono', 'satellite.js', '@vercel/analytics'];

@@ -22,7 +22,7 @@ A two-tab Chromium test started from the original 1.4.2 service worker and asset
 
 The migration retained an existing observer, a valid TLE, imperial units and the 12-hour clock. The previous simultaneous view setting opens the globe. The viewer can switch to the map. The new installation also loaded Sky view and Watch pass offline.
 
-**Logo update in 2.2.1.** An additional test kept a 1.4.2 tab open while loading the redesign in a second tab. The original worker served the blue station for the new 2.2.0 header and About screen. With content-based filenames, all 12 references in the 2.2.1 page and install manifest resolved to the current artwork while the old worker still controlled the tab. The browser suite also compares the installed icon bytes with the source files after an offline reload.
+**Logo update in 2.2.1.** An additional test kept a 1.4.2 tab open while loading the redesign in a second tab. The original worker served the blue station for the new 2.2.0 header and About screen. A 2.0 preview also cached the install manifest. With content-based filenames for both the artwork and manifest, all 12 references in the page and manifest resolved to the current artwork while the old worker still controlled the tab. The browser suite also compares the installed icon bytes with the source files after an offline reload.
 
 ## Calculations and accessibility
 
