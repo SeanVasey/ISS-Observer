@@ -178,13 +178,20 @@ try {
   await page.click('#coords-form button');
   assert.equal(new URL(page.url()).search, '');
   await page.click('nav a[href="#tracker"]');
+  // The hashchange handler unhides the tracker after the navigation click.
+  const title = page.locator('.summary h1');
+  await title.waitFor({ state: 'visible' });
   await page.evaluate(() => document.fonts.ready);
   for (const width of [320, 390, 600, 760, 761, 768, 1024, 1366]) {
-    await page.setViewportSize({ width, height: 812 });
+    await page.setViewportSize({ width, height: width === 320 ? 568 : 812 });
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-    const lines = await page.locator('.summary h1').evaluate(title =>
-      Math.round(title.clientHeight / parseFloat(getComputedStyle(title).lineHeight)));
+    const lines = await title.evaluate(el => Math.round(el.clientHeight / parseFloat(getComputedStyle(el).lineHeight)));
     assert.equal(lines, width <= 760 ? 1 : 2, 'Station title at ' + width + 'px');
+    if (width === 320) {
+      const legend = await page.locator('#legend').boundingBox();
+      const nav = await page.locator('nav').boundingBox();
+      assert.ok(legend.y + legend.height <= nav.y, 'Orbit legend clears the mobile navigation');
+    }
   }
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
   await context.setOffline(true);
