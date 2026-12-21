@@ -82,16 +82,20 @@ export const zoneLabel = (zone, date) => {
 export const formatDuration = seconds => {
   if (seconds > 0 && seconds < 1) return '<1s';
   const total = Math.max(0, Math.round(seconds));
+  // A brief sighting should never read as meeting the 30-second cutoff.
+  if (total === 30 && seconds < 30) return '<30s';
   if (total < 60) return total + 's';
   return `${Math.floor(total / 60)}m ${total % 60}s`;
 };
 
-export const formatPeak = elevation => {
-  if (elevation < 1) return '<1° peak';
-  // Avoid rounding a very low window up to the 5° recommendation boundary.
-  if (elevation >= 4.5 && elevation < 5) return '<5° peak';
-  return Math.round(elevation) + '° peak';
+// Use the same thresholds in summaries, directions and calendar events.
+export const formatElevation = elevation => {
+  if (elevation > 0 && elevation < 1) return '<1°';
+  if (elevation >= 4.5 && elevation < 5) return '<5°';
+  return Math.round(elevation) + '°';
 };
+
+export const formatPeak = elevation => formatElevation(elevation) + ' peak';
 
 export const azimuthToCompass = azimuth =>
   compassPoints[((Math.round(azimuth / 22.5) % 16) + 16) % 16];

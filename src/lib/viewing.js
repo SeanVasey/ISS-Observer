@@ -1,4 +1,4 @@
-import { formatAzimuth } from './format.js';
+import { formatAzimuth, formatElevation } from './format.js';
 
 // Planning guidance only. The physical visibility model and the observer's
 // elevation limit still determine which windows appear in the schedule.
@@ -52,7 +52,7 @@ export const guideSteps = guide => {
 
 export const direction = point => Math.round(point.elevation) >= 90
   ? 'Overhead' : Math.round(point.elevation) === 0
-    ? `${formatAzimuth(point.azimuth)} · 0°` : `${formatAzimuth(point.azimuth)} · ${Math.round(point.elevation)}° up`;
+    ? `${formatAzimuth(point.azimuth)} · 0°` : `${formatAzimuth(point.azimuth)} · ${formatElevation(point.elevation)} up`;
 
 export const viewingReason = (pass, minimum) => {
   if (pass.visibleSegments.length) return 'The viewing window has ended. The ISS is still above your horizon.';

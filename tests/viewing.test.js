@@ -3,7 +3,7 @@ import { describe, it } from 'node:test';
 import scenario from '../scripts/research/case.json' with { type: 'json' };
 import { getSatrec, skyPosition } from '../src/lib/orbit.js';
 import { computePasses, visibleAt } from '../src/lib/passes.js';
-import { nextWindow, viewingGuide, guideSteps, topPicks, viewingCaution } from '../src/lib/viewing.js';
+import { direction, nextWindow, viewingGuide, guideSteps, topPicks, viewingCaution } from '../src/lib/viewing.js';
 import { skyPoint, skyRoute, timeOnPath } from '../src/lib/sky-chart.js';
 import { referenceSky } from '../src/lib/sky-data.js';
 import { createICS } from '../src/lib/calendar.js';
@@ -150,10 +150,29 @@ describe('Viewing recommendations', () => {
   it('uses the visible peak and duration before rounding', () => {
     const window = { start: new Date(0), end: new Date(30000), best: { elevation: 5 } };
     assert.equal(viewingCaution(window), null);
-    assert.equal(viewingCaution({ ...window, end: new Date(29999) }).label, 'Brief');
+    for (const ms of [29500, 29999]) {
+      assert.equal(viewingCaution({ ...window, end: new Date(ms) }).label, 'Brief');
+      assert.equal(formatDuration(ms / 1000), '<30s');
+    }
+    assert.equal(formatDuration(29.49), '29s');
+    assert.equal(formatDuration(30), '30s');
     assert.equal(viewingCaution({ ...window, best: { elevation: 4.99 } }).label, 'Very low');
     assert.equal(formatPeak(4.99), '<5° peak');
     assert.equal(formatPeak(5), '5° peak');
+  });
+
+  it('keeps low bearings below 5° in the sky guide and the calendar', () => {
+    for (const elevation of [4.5, 4.99]) {
+      const point = { elevation, azimuth: 90 };
+      const segment = { ...first.guide, from: point, to: point, best: { ...point, time: first.guide.midway.time } };
+      const pass = { ...first.pass, visibleSegments: [segment] };
+      assert.equal(direction(point), 'E 90° · <5° up');
+      assert.equal(formatPeak(elevation), '<5° peak');
+      const ics = createICS(pass, 'Seattle').replaceAll('\r\n ', '');
+      assert.match(ics, /below 5°/);
+      assert.match(ics, /Highest at E 90° · <5° up/);
+    }
+    assert.equal(direction({ elevation: 5, azimuth: 90 }), 'E 90° · 5° up');
   });
 
   it('uses the later window of one pass when only its first segment is brief', () => {
