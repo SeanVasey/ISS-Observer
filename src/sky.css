@@ -67,7 +67,7 @@
 .sky-stage { grid-area: stage; display: grid; justify-items: center; }
 #sky-plot { width: min(100%, max(440px, 64svh), 670px); position: relative; }
 #sky-dome { display: block; width: 100%; }
-#sky-marker {
+#sky-marker, #watch-marker {
   pointer-events: none;
   display: block;
   position: absolute;
@@ -79,7 +79,7 @@
   background: #5b7393;
   box-shadow: 0 0 0 6px #9fc2f033, 0 0 28px 7px #a0c6fb68;
 }
-#sky-marker.lit { background: #ff883a; box-shadow: 0 0 0 6px #ff8b483d, 0 0 23px 8px #ff853995; }
+#sky-marker.lit, #watch-marker { background: #ff883a; box-shadow: 0 0 0 6px #ff8b483d, 0 0 23px 8px #ff853995; }
 .sky-key, .sky-key span { display: flex; align-items: center; }
 .sky-key { color: #bcc8da; font-size: 12px; gap: 22px; margin-block: 4px 18px; }
 .sky-key span { gap: 8px; }
@@ -133,7 +133,7 @@
   .pass-select { gap: 7px; }
   .pass-select label { font-size: 13px; padding-inline: 10px; }
   #sky-plot { width: min(100%, 46svh); min-width: 276px; margin-top: 12px; }
-  #sky-marker { width: 12px; height: 12px; border-width: 2px; }
+  #sky-marker, #watch-marker { width: 12px; height: 12px; border-width: 2px; }
   .sky-key { gap: 15px; font-size: 11px; margin-block: 0 10px; }
   .sky-key span { gap: 5px; }
   .sky-key span::before { width: 16px; }

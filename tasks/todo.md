@@ -9,6 +9,11 @@
 - [x] Validate passes and celestial landmarks against frozen Skyfield calculations.
 - [x] Deliver the interactive offline download and document data freshness, providers and licenses.
 - [x] Exercise worker fallback, interrupted upgrades and current and expired offline states.
+- [x] Bring countdown, viewing bearings and live sky position onto one screen for use outside.
+- [x] Make dim red lighting and a timed screen wake lock optional, with clear off and failure states.
+- [x] Exercise the viewing window boundaries, updated forecasts and offline use on all three browser engines.
+- [x] Reproduce location selection on phones, expose permission errors next to the button, center the chosen observer and test blocked, slow and successful requests.
+- [x] Package a four-page research brief, an offline renewal link and a standalone icon download.
 
 ## Previous Session — 2026-07-10
 

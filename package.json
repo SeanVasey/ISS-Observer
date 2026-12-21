@@ -1,13 +1,14 @@
 {
   "name": "iss-observer",
   "private": true,
-  "version": "2.1.0",
+  "version": "2.2.0",
   "type": "module",
   "description": "Real-time ISS tracking PWA with pass predictions, visibility analysis, and synchronized 2D/3D visualization",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
     "build:offline": "vite build && node scripts/package-offline.mjs",
+    "package:offline": "npm run icons && npm run build:offline && python3 scripts/package-download.py",
     "preview": "vite preview",
     "lint": "node scripts/lint.mjs",
     "test": "node --test",

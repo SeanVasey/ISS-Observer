@@ -54,6 +54,122 @@ const visibleDisk = async page => {
   assert.ok(result.orange > 100 && result.center === 255, 'Expected a highlighted sky path on an opaque disk');
 };
 
+const deviceLocation = async page => {
+  await page.setViewportSize({ width: 375, height: 568 });
+  await page.click('nav a[href="#tracker"]');
+  await page.waitForSelector('#viewport.ready');
+  await page.evaluate(() => {
+    window.geoCalls = [];
+    Object.defineProperty(navigator, 'geolocation', { configurable: true, value: {
+      getCurrentPosition: (success, failure) => window.geoCalls.push({ success, failure })
+    } });
+  });
+  await page.click('#location-button');
+  assert.equal(await page.evaluate(() => window.geoCalls.length), 0);
+  for (const [code, expected] of [[1, /Allow location/], [2, /Location Services/], [3, /timed out/]]) {
+    await page.click('#use-location');
+    assert.match(await page.textContent('#location-feedback'), /Finding/);
+    await page.evaluate(code => window.geoCalls.at(-1).failure({ code }), code);
+    assert.match(await page.textContent('#location-feedback'), expected);
+    assert.ok(await page.locator('#location-feedback').evaluate(el =>
+      el.getBoundingClientRect().bottom < el.closest('dialog').getBoundingClientRect().bottom));
+  }
+  await page.click('#use-location');
+  await page.click('#use-location'); // Cancel before an old response arrives.
+  await page.evaluate(() => window.geoCalls.at(-1).success({ coords: { latitude: 0, longitude: 0 } }));
+  assert.equal(await page.textContent('#location-name'), 'Seattle, WA');
+  assert.equal(await page.isVisible('#location'), true);
+  await page.click('#use-location');
+  await page.fill('#location-lat', '12');
+  await page.evaluate(() => window.geoCalls.at(-1).success({ coords: { latitude: 0, longitude: 0 } }));
+  assert.equal(await page.inputValue('#location-lat'), '12');
+  assert.equal(await page.textContent('#location-name'), 'Seattle, WA');
+  await page.click('#use-location');
+  await page.evaluate(() => window.geoCalls.at(-1).success({ coords: { latitude: -33.8688, longitude: 151.2093 } }));
+  await page.waitForSelector('#location', { state: 'hidden' });
+  await page.waitForSelector('#observer');
+  assert.equal(await page.getAttribute('#center-iss', 'aria-pressed'), 'false');
+  assert.match(await page.textContent('#location-name'), /Sydney/);
+  assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('vasey-location')).lat), -33.8688);
+  await page.click('#center-iss');
+  await page.waitForSelector('#station');
+};
+
+const watchPass = async browser => {
+  const context = await browser.newContext({
+    viewport: { width: 375, height: 812 }, reducedMotion: 'reduce', locale: 'en-US',
+    timezoneId: 'Asia/Tokyo', serviceWorkers: 'block'
+  });
+  const page = await context.newPage();
+  page.setDefaultTimeout(10000);
+  page.on('pageerror', e => errors.push(e.message));
+  await page.route('**/*', route => {
+    const url = new URL(route.request().url());
+    if (url.origin === root) return route.continue();
+    if (url.hostname === 'celestrak.org') return route.fulfill({ contentType: 'text/csv', body: csv });
+    errors.push(url.hostname);
+    return route.abort();
+  });
+  // Supply a device that grants, denies and then grants a new request.
+  await page.addInitScript(() => {
+    let calls = 0;
+    window.wakeEvents = [];
+    Object.defineProperty(navigator, 'wakeLock', { value: { async request(type) {
+      window.wakeEvents.push(type);
+      if (++calls === 2) throw new Error('Power saving');
+      return Object.assign(new EventTarget(), {
+        released: false,
+        async release() {
+          this.released = true;
+          window.wakeEvents.push('release');
+          this.dispatchEvent(new Event('release'));
+        }
+      });
+    } } });
+  });
+  const at = async stamp => {
+    await page.clock.setFixedTime(Date.parse('2026-12-21T' + stamp + 'Z'));
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  };
+  await at('13:55:00');
+  await page.goto(root + '/#sky');
+  await visibleDisk(page);
+  await page.locator('#watch-open').press('Enter');
+  assert.equal(await page.textContent('#watch-state'), 'Appears in');
+  assert.match(await page.textContent('#watch-direction'), /NNW 328° · 35° up/);
+  assert.match(await page.textContent('#watch-date'), /PST/);
+  assert.deepEqual(await page.evaluate(() => window.wakeEvents), []);
+  await page.click('#watch-awake');
+  await page.waitForSelector('#watch-awake[aria-pressed="true"]');
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => window.wakeEvents.includes('release'));
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'watch-open');
+  await page.click('#watch-open');
+  await page.click('#watch-red');
+  assert.equal(await page.isVisible('#watch.red'), true);
+  await page.click('#watch-awake');
+  await page.waitForFunction(() => document.querySelector('#watch-hint').textContent.includes('unavailable'));
+  await page.click('#watch-awake');
+  await at('14:11:55'); // Cross the 15-minute calculation boundary while watching.
+  await page.waitForFunction(() => document.querySelector('#watch-clock').textContent === '00:00:04');
+  await at('14:12:38');
+  await page.waitForSelector('#watch[data-phase="live"]');
+  assert.equal(await page.textContent('#watch-clock'), '00:05:22');
+  assert.match(await page.textContent('#watch-direction'), /39° up/);
+  for (const [width, height] of [[320, 568], [812, 375], [390, 844]]) {
+    await page.setViewportSize({ width, height });
+    assert.ok(await page.locator('#watch').evaluate(d => d.scrollWidth <= innerWidth && d.scrollHeight <= innerHeight));
+  }
+  await at('14:18:02');
+  await page.waitForSelector('#watch[data-phase="ended"]');
+  assert.equal(await page.isVisible('#watch-awake'), false);
+  assert.equal(await page.textContent('#watch-clock'), '00:00:00');
+  assert.deepEqual(await page.evaluate(() => window.wakeEvents), ['screen', 'release', 'screen', 'screen', 'release']);
+  await page.click('#watch .close');
+  await deviceLocation(page);
+  await context.close();
+};
+
 let browser;
 try {
   browser = await engine.launch(engine === chromium ? {
@@ -239,9 +355,10 @@ try {
     await page.click('nav a[href="#tracker"]');
     await page.waitForSelector('#viewport.ready');
   }
+  await watchPass(browser);
   assert.deepEqual(errors, []);
   assert.deepEqual(requests.map(url => url.hostname), ['celestrak.org', 'api.met.no']);
-  console.log(engine.name() + ' passed sighting, sky, cloud privacy, time zone, saved observer and map picker checks.');
+  console.log(engine.name() + ' passed sighting, sky, watch, cloud privacy, time zone, saved observer and map picker checks.');
 } finally {
   await browser?.close();
   await server.close();

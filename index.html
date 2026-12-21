@@ -21,6 +21,7 @@
     <link rel="manifest" href="/manifest.json" />
     <link rel="stylesheet" href="./src/style.css" />
     <link rel="stylesheet" href="./src/sky.css" />
+    <link rel="stylesheet" href="./src/watch.css" />
     <script src="/config.js"></script>
   </head>
   <body>
@@ -180,7 +181,10 @@
       <div class="sky-layout" hidden>
         <div class="sky-heading">
           <button data-open="location" class="place"><i data-lucide="map-pin"></i><span id="sky-place"></span><i data-lucide="chevron-down"></i></button>
-          <h1>Sky view</h1>
+          <div class="sky-title">
+            <h1>Sky view</h1>
+            <button id="watch-open" aria-haspopup="dialog" hidden><i data-lucide="scan-eye"></i>Watch pass</button>
+          </div>
           <div class="pass-select">
             <button class="square" id="sky-prev" title="Previous pass" aria-label="Previous pass"><i data-lucide="chevron-left"></i></button>
             <label>
@@ -230,6 +234,43 @@
       </div>
     </main>
 
+    <dialog id="watch" aria-labelledby="watch-title">
+      <header>
+        <h2 id="watch-title"><i data-lucide="scan-eye"></i>Watch pass</h2>
+        <span id="watch-place"></span>
+        <button class="close" aria-label="Close watch view" autofocus><i data-lucide="x"></i></button>
+      </header>
+      <div class="watch-body">
+        <section class="watch-reading" aria-label="Viewing window">
+          <div id="watch-state" role="status"></div>
+          <div id="watch-clock" role="timer" aria-labelledby="watch-state"></div>
+          <div id="watch-direction"></div>
+          <div class="watch-window">
+            <span id="watch-date"></span>
+            <div class="watch-times">
+              <span id="watch-start"></span>
+              <span class="watch-track"><span></span></span>
+              <span id="watch-end"></span>
+            </div>
+          </div>
+        </section>
+        <figure class="watch-chart">
+          <div id="watch-plot">
+            <canvas id="watch-dome" role="img" width="1120" height="1120" aria-describedby="watch-orientation"></canvas>
+            <span id="watch-marker" class="lit" aria-hidden="true"></span>
+          </div>
+          <figcaption id="watch-orientation">Point N toward true north. The center is overhead.</figcaption>
+        </figure>
+      </div>
+      <footer>
+        <div class="watch-options">
+          <button id="watch-red" aria-pressed="false"><i data-lucide="flashlight"></i>Red light</button>
+          <button id="watch-awake" aria-pressed="false" aria-describedby="watch-hint" hidden><i data-lucide="smartphone"></i>Keep awake</button>
+        </div>
+        <p id="watch-hint" role="status"></p>
+      </footer>
+    </dialog>
+
     <dialog id="position-info" aria-labelledby="position-title">
       <button class="close" aria-label="Close position details"><i data-lucide="x"></i></button>
       <h2 id="position-title">Station details</h2>
@@ -277,13 +318,15 @@
         <div id="results"></div>
         <button id="online-search" type="button" hidden>Search online with OpenStreetMap <i data-lucide="arrow-up-right"></i></button>
       </form>
+      <div class="row location-options">
+        <button id="use-location" class="secondary" aria-describedby="location-feedback"><i data-lucide="locate-fixed"></i><span>Use my location</span></button>
+        <button id="pick-location" class="secondary"><i data-lucide="map-pin"></i>Pick on Earth</button>
+      </div>
+      <p id="location-feedback" role="status" aria-live="polite"></p>
+      <a id="open-tracker" target="_blank" rel="noopener noreferrer" hidden>Open in new tab <i data-lucide="arrow-up-right"></i></a>
       <div id="saved-places">
         <div class="saved-heading"><h3>Saved places</h3><button id="save-place"><i data-lucide="star"></i><span>Save current</span></button></div>
         <div id="saved-list"></div>
-      </div>
-      <div class="row location-options">
-        <button id="use-location" class="secondary"><i data-lucide="locate-fixed"></i>Use my location</button>
-        <button id="pick-location" class="secondary"><i data-lucide="map-pin"></i>Pick on Earth</button>
       </div>
       <form id="coords-form">
         <div class="row">
@@ -293,7 +336,6 @@
         <label>Name <span>(optional)</span><input id="location-title-input" type="text" maxlength="80" placeholder="Observing spot"/></label>
         <button class="primary">Use coordinates</button>
       </form>
-      <p id="location-feedback" role="status"></p>
       <small>Local search uses <a href="https://www.geonames.org/" target="_blank" rel="noopener">GeoNames</a> and Natural Earth. Online searches send the entered place name to <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>.</small>
     </dialog>
     <dialog id="share" aria-labelledby="share-title">
@@ -337,9 +379,11 @@
         <input type="file" id="orbit-file" accept=".csv,.txt,.tle" aria-label="ISS orbital elements" hidden/>
       </div>
       <small id="file-hint">For offline use, import a recent ISS GP CSV or TLE. Files stay on this device.</small>
+      <small id="offline-help" hidden>When connected, <a id="get-record" target="_blank" rel="noopener noreferrer">get the ISS CSV from CelesTrak</a> and select Import file. Allow at least two hours between downloads.</small>
       <p>Positions and pass times are estimates from satellite.js. The viewing window starts when the ISS is sunlit, the Sun is at least 6° below your horizon and the ISS clears your viewing limit. Clouds and obstacles can still hide the station.</p>
       <h3>Sky view</h3>
       <p>Orange shows the predicted viewing window. The dashed line shows the rest of the flight. Sky positions use Astronomy Engine and the Yale Bright Star Catalog. Optional cloud forecasts use rounded <a href="https://www.met.no/en">MET Norway</a> data.</p>
+      <small>Choose Watch pass for a live countdown and directions. Red light tints that screen. On supported devices, Keep awake is optional and lasts up to 15 minutes.</small>
       <h3>Earth imagery</h3>
       <p>The globe starts with studio lighting. Turn on Day and night in Map layers for solar shading at the selected time. The cloud texture is static. Line of sight shows where the ISS is above the chosen elevation, including in daylight.</p>
       <small>Textures adapted from <a href="https://www.solarsystemscope.com/textures/">Solar System Scope</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). Geography from Natural Earth. City search uses a compact, rounded <a href="https://www.geonames.org/">GeoNames</a> index. GeoNames and MET Norway data are licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. <a href="/licenses.txt" id="licenses" hidden>Software licenses</a></small>

@@ -5,6 +5,7 @@ import { direction, guideSteps, nextWindow, viewingGuide, viewingReason } from '
 import { findSharedPass } from './share.js';
 import { drawSky, skyPoint, skyRoute, timeOnPath } from './sky-chart.js';
 import { clamp } from './projection.js';
+import { createWatch } from './watch.js';
 
 const $ = id => document.getElementById(id);
 const SPEED = 30;
@@ -13,14 +14,15 @@ export const createSky = (settings, actions, conditions) => {
   const page = $('sky'), canvas = $('sky-dome'), marker = $('sky-marker');
   const select = $('sky-select'), progress = $('sky-progress'), play = $('sky-play');
   const follow = $('sky-follow'), labels = $('sky-labels');
-  let passes = [], place, satrec, zone, pass, guide, route, now, cursor;
+  let passes = [], place, orbit, zone, pass, guide, route, now, cursor;
   let frame, following, preview, references, loading, lastSky, example;
+  const watch = createWatch(settings, (observer, time) => references?.(observer, time));
   const clock = time => formatTime(time, settings.timeFormat, zone);
   const date = time => formatDateTime(time, settings.timeFormat, zone);
   const active = () => !example && pass && now >= pass.start && now < pass.end;
 
   const chart = () => {
-    if (page.hidden || !pass || !cursor) return;
+    if (page.hidden || !pass || !cursor || $('watch').open) return;
     lastSky = cursor;
     const sky = references?.(place, cursor);
     $('moon').hidden = !sky;
@@ -33,6 +35,7 @@ export const createSky = (settings, actions, conditions) => {
       loading = import('./sky-data.js').then(module => {
         references = module.referenceSky;
         chart();
+        watch.redraw();
       }).catch(() => {
         labels.hidden = true;
         actions.toast('Star catalog unavailable. The ISS path still works.');
@@ -42,7 +45,7 @@ export const createSky = (settings, actions, conditions) => {
 
   const locate = ms => {
     cursor = new Date(clamp(+ms, +pass.start, +pass.end));
-    const point = skyPosition(satrec, place, cursor);
+    const point = skyPosition(orbit.satrec, place, cursor);
     if (!point) return;
     const p = skyPoint(point);
     const visible = visibleAt(point, settings.minimum);
@@ -91,6 +94,7 @@ export const createSky = (settings, actions, conditions) => {
   };
 
   new ResizeObserver(() => chart()).observe(canvas);
+  $('watch').addEventListener('close', chart);
 
   const weather = () => {
     if (!guide || page.hidden) return;
@@ -109,6 +113,7 @@ export const createSky = (settings, actions, conditions) => {
     route = skyRoute(pass.samples);
     canvas.style.cursor = '';
     guide = viewingGuide(pass, now);
+    $('watch-open').hidden = example || !guide.visible;
     const index = passes.indexOf(pass);
     select.selectedIndex = index;
     $('sky-prev').disabled = index === 0;
@@ -145,6 +150,7 @@ export const createSky = (settings, actions, conditions) => {
 
   const tick = time => {
     now = time;
+    watch.tick(time);
     if (page.hidden || !pass) return;
     follow.hidden = !active();
     if (active() && !preview) {
@@ -163,9 +169,10 @@ export const createSky = (settings, actions, conditions) => {
     passes = list;
     now = time;
     place = observer;
-    satrec = elements.satrec;
+    orbit = elements;
     example = elements.demo;
     zone = displayZone(settings, place);
+    watch.refresh(list, place, elements, now);
     $('sky-place').textContent = place.name;
     $('sky-empty').hidden = Boolean(target);
     page.querySelector('.sky-layout').hidden = !target;
@@ -217,10 +224,15 @@ export const createSky = (settings, actions, conditions) => {
   select.onchange = () => choose(passes[select.selectedIndex]);
   $('sky-calendar').onclick = () => actions.download(pass);
   $('sky-share').onclick = () => actions.share(pass);
+  $('watch-open').onclick = () => {
+    if (frame) seek(cursor);
+    watch.open(pass, guide, place, orbit, zone);
+  };
   return {
     update, tick, weather,
     loading: () => {
       stop();
+      watch.close();
       pass = null;
       $('sky-empty').hidden = false;
       $('sky-empty').querySelector('p').textContent = 'Calculating passes…';
@@ -231,8 +243,10 @@ export const createSky = (settings, actions, conditions) => {
       location.hash = 'sky';
     },
     route: () => {
-      if (page.hidden) stop();
-      else choose(pass);
+      if (page.hidden) {
+        watch.close();
+        stop();
+      } else choose(pass);
     }
   };
 };

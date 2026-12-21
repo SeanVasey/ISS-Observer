@@ -9,6 +9,7 @@ export const MAX_FILE_SIZE = 64 * 1024;
 export const REFRESH_INTERVAL = 12 * HOUR;
 export const MIN_INTERVAL = 2 * HOUR;
 export const MAX_AGE = 7 * 24 * HOUR;
+export const GP_URL = 'https://celestrak.org/NORAD/elements/gp.php?CATNR=25544&FORMAT=CSV';
 
 // CelesTrak NORAD 25544. The first visit still works if both feeds fail.
 // Old elements may only be used for clearly labeled historical playback.
@@ -139,7 +140,7 @@ export const importElements = (text, current) => {
 const providers = [
   {
     name: 'CelesTrak',
-    url: 'https://celestrak.org/NORAD/elements/gp.php?CATNR=25544&FORMAT=CSV',
+    url: GP_URL,
     parse: async response => parseGP(await response.text())
   },
   {

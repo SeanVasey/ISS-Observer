@@ -40,21 +40,31 @@ export const setupLocation = (current, onSelect, pick) => {
   const results = $('#results');
   const lat = $('#location-lat'), lon = $('#location-lon'), title = $('#location-title-input');
   const online = $('#online-search'), saveButton = $('#save-place');
+  const locate = $('#use-location'), openTracker = $('#open-tracker');
   const saved = load(SAVED_KEY);
   const favorites = Array.isArray(saved) ? saved.filter(validLocation).map(clean) : [];
   const duplicate = point => distanceSquared(current, point) < 0.0001 ** 2;
   const endpoint = window.VASEY_CONFIG?.geocoder;
   const queries = new Map();
-  let searchId = 0, lastQuery = 0, suggestions = [];
+  let searchId = 0, lastQuery = 0, suggestions = [], deadline;
 
-  const apply = place => {
+  const finishLocation = (message = '') => {
+    clearTimeout(deadline);
+    deadline = null;
+    locate.setAttribute('aria-busy', 'false');
+    locate.querySelector('span').textContent = 'Use my location';
+    openTracker.hidden = true;
+    feedback.textContent = message;
+  };
+
+  const apply = (place, device = false) => {
     if (!validLocation(place)) {
       feedback.textContent = 'Choose a latitude from −90 to 90 and longitude from −180 to 180.';
       return;
     }
     current = clean(place);
     dialog.close();
-    onSelect(current);
+    onSelect(current, device);
   };
 
   const display = places => {
@@ -91,6 +101,10 @@ export const setupLocation = (current, onSelect, pick) => {
   };
 
   const storeFavorites = () => {
+    if (deadline) {
+      searchId++;
+      finishLocation();
+    }
     feedback.textContent = save(SAVED_KEY, favorites) ? '' : 'Storage unavailable. Changes last for this visit.';
     showSaved();
   };
@@ -118,7 +132,7 @@ export const setupLocation = (current, onSelect, pick) => {
     title.value = '';
     search.value = '';
     online.hidden = true;
-    feedback.textContent = '';
+    finishLocation();
     display([]);
     showSaved();
     if (!local.length) loadPlaces().then(() => {
@@ -129,10 +143,17 @@ export const setupLocation = (current, onSelect, pick) => {
   for (const trigger of document.querySelectorAll('[data-open="location"]')) {
     trigger.addEventListener('click', () => prepare(current));
   }
-  dialog.addEventListener('close', () => searchId++);
+  dialog.addEventListener('close', () => {
+    searchId++;
+    finishLocation();
+  });
+  $('#coords-form').oninput = () => {
+    searchId++;
+    finishLocation();
+  };
   search.oninput = () => {
     searchId++;
-    feedback.textContent = '';
+    finishLocation();
     suggest();
     if (!local.length && pending) {
       const id = searchId;
@@ -163,6 +184,8 @@ export const setupLocation = (current, onSelect, pick) => {
   online.onclick = async () => {
     const q = search.value.trim();
     if (!endpoint || !q || coordinatePair(q)) return;
+    if (deadline) searchId++;
+    finishLocation();
     if (queries.has(q)) return display(queries.get(q));
     if (Date.now() - Math.max(lastQuery, Number(load('last-place-request')) || 0) < 1100) {
       feedback.textContent = 'Wait a second before searching again.';
@@ -200,24 +223,52 @@ export const setupLocation = (current, onSelect, pick) => {
     event.preventDefault();
     apply({ lat: lat.valueAsNumber, lon: lon.valueAsNumber, name: title.value.trim() || 'Custom coordinates' });
   };
-  $('#use-location').onclick = () => {
-    if (!navigator.geolocation) {
-      feedback.textContent = 'Location unavailable. Try a city or coordinates.';
-      return;
-    }
+  locate.onclick = () => {
     const id = ++searchId;
-    feedback.textContent = 'Finding your location…';
-    navigator.geolocation.getCurrentPosition(
-      ({ coords }) => {
-        if (id !== searchId) return;
+    if (deadline) return finishLocation();
+    const active = () => id === searchId && dialog.open;
+    const unavailable = (code, message) => {
+      if (!active()) return;
+      searchId++;
+      const embedded = window.self !== window.top && /^https?:$/.test(location.protocol);
+      if (embedded && code === 1) {
+        finishLocation('This view blocks location. Open the tracker in a browser and try again, or choose a city.');
+        openTracker.href = location.origin + location.pathname + location.hash;
+        openTracker.hidden = false;
+      } else if (location.protocol === 'file:' && code === 1) {
+        finishLocation('Location is blocked for this file. Try a city, pick a spot on Earth or open the hosted tracker.');
+      } else {
+        finishLocation(message || (code === 1 ? 'Allow location in your browser and device settings, or choose a city.' :
+          code === 3 ? 'Location timed out. Keep the browser open and retry, or choose a city.' :
+            'No position available. Turn on Location Services or choose a city.'));
+      }
+      feedback.scrollIntoView({ block: 'nearest' });
+    };
+    finishLocation('Finding your location… Allow access if your browser asks.');
+    const policy = document.permissionsPolicy || document.featurePolicy;
+    if (!window.isSecureContext) return unavailable(1, 'Location needs HTTPS. Open the secure site or choose a city.');
+    if (policy?.allowsFeature?.('geolocation') === false) {
+      return unavailable(1, 'This site blocks location. Choose a city or use Pick on Earth.');
+    }
+    if (!navigator.geolocation?.getCurrentPosition) {
+      return unavailable(1, 'This browser does not support location. Try a city or coordinates.');
+    }
+    locate.setAttribute('aria-busy', 'true');
+    locate.querySelector('span').textContent = 'Cancel';
+    feedback.scrollIntoView({ block: 'nearest' });
+    // Native timeouts may exclude the time spent waiting for permission.
+    deadline = setTimeout(() => unavailable(3), 20000);
+    try {
+      navigator.geolocation.getCurrentPosition(({ coords }) => {
+        if (!active()) return;
         const position = { lat: coords.latitude, lon: coords.longitude };
-        apply({ ...position, name: nearbyName(position) || 'My location' });
-      },
-      () => {
-        if (id === searchId) feedback.textContent = 'Could not access your location. Try a city or coordinates.';
-      },
-      { timeout: 10000 }
-    );
+        if (!validLocation(position)) return unavailable(2);
+        finishLocation();
+        apply({ ...position, name: nearbyName(position) || 'My location' }, true);
+      }, error => unavailable(error?.code), { maximumAge: 60000, timeout: 10000 });
+    } catch {
+      unavailable(1);
+    }
   };
   $('#pick-location').onclick = () => {
     dialog.close();

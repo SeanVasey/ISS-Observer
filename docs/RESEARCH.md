@@ -1,6 +1,6 @@
 # Selecting tools for ISS Observer
 
-Reviewed 21 December 2026 for the single-station, browser-based tracker. This page records the decisions, measurements and limitations behind version 2.1.
+Reviewed 21 December 2026 for the single-station, browser-based tracker. This page records the decisions, measurements and limitations behind versions 2.1 and 2.2.
 
 [Download the four-page illustrated brief (PDF)](ISS-Observer-Research.pdf) for the tool comparison, a Seattle sighting example and the validation results.
 
@@ -17,6 +17,14 @@ The most useful next infrastructure investment for a busy deployment is a shared
 For example, the first modeled viewing window in the Seattle test on 21 December starts at **04:39:03 PST**. The station rises at 04:30:08 and reaches 73.4° at 04:35:35, while still in shadow. The observer should look **east-northeast, about 9° up**, as it enters sunlight. A building blocking the first 10° of sky hides that entire sighting. The next opportunity clears that obstruction. This is why the app shows the viewing window first, draws the complete pass separately and supports a minimum elevation.
 
 The model uses a geometric Sun altitude below −6°, at least the selected elevation, and less than half the solar disk eclipsed from the ISS. The horizon assumes sea level and no atmospheric refraction. These are app criteria. NASA’s notices can use different thresholds. Buildings, smoke, clouds, glare, brightness, parallax due to observer height and orbit maneuvers can all affect what you see.
+
+### Reading a phone outdoors
+
+The [US National Park Service](https://www.nps.gov/articles/000/astronomy.htm) recommends minimizing phone use and preferring red light to white when light is necessary. Watch pass gives the observer the bearing and countdown together, with optional red lighting. Lower the device brightness too. A CSS tint cannot dim system prompts or control the backlight.
+
+The [Screen Wake Lock API](https://developer.mozilla.org/en-US/docs/Web/API/Screen_Wake_Lock_API) can keep a visible page awake on supporting devices. The tracker only requests a lock after a tap and releases it after at most 15 minutes, on leaving the view, when the document is hidden or at the end of the selected viewing window. The platform may release or refuse it earlier. The user can retry, and the app never silently reacquires a lock.
+
+The [Geolocation API](https://developer.mozilla.org/en-US/docs/Web/API/Geolocation/getCurrentPosition) needs a secure context, an allowed permissions policy and user permission. A browser or embedding app can block this even after sign-in. The tracker asks only on request. It uses local city data for the label, retains the reported position for predictions and offers local search, manual coordinates and the Earth picker as alternatives.
 
 ## The tool choices
 
@@ -76,7 +84,7 @@ NASA’s [ISS Orbit Ephemeris Message](https://nasa-public-data.s3.amazonaws.com
 
 These are two predictions created at different times. No observed ground truth was available. The figures describe one case and cannot be generalized to other weeks or translated into a fixed lead time. Refresh before an important sighting. A reboost can invalidate prior forecasts.
 
-The NASA text download responded with HTTP 200 in the test, without a cross-origin read header. The secondary TLE service and the cloud service both returned cross-origin headers. The secondary TLE was older than the bundled record, which is why the tracker checks the element epoch before accepting any replacement.
+On 21 December at 08:02 UTC the CelesTrak GP query for 25544 returned HTTP 200 with `Access-Control-Allow-Origin: *`. The CSV matched the bundled TLE in epoch and propagation fields. The [test fixture](../tests/fixtures/iss.csv) preserves that CSV with normalized line endings. The NASA text download returned HTTP 200 without a cross-origin read header. The secondary TLE and cloud services both supplied cross-origin headers. The secondary TLE was older than the bundled record, which is why the tracker checks the element epoch before accepting any replacement.
 
 ### Browser behavior
 

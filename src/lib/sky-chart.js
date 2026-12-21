@@ -140,7 +140,7 @@ export const drawSky = (canvas, pass, route, sky, minimum, labels) => {
   fade.addColorStop(0.8, daylight ? '#1a4165' : '#0f1c33');
   fade.addColorStop(1, daylight ? '#315778' : '#1a304d');
   circle(ctx, CENTER, CENTER, RADIUS, fade);
-  const scale = clamp(500 / canvas.clientWidth, 1, 1.75);
+  const scale = clamp(500 / canvas.clientWidth, 1, canvas.clientWidth < 255 ? 2.2 : 1.75);
   drawGrid(ctx, minimum, scale);
   drawObjects(ctx, sky, labels, route, scale);
   ctx.lineCap = 'round';

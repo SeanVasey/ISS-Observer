@@ -450,11 +450,12 @@ export const createView = (settings, onError) => {
   }
   $('#zoom-in').onclick = () => magnify(1.25);
   $('#zoom-out').onclick = () => magnify(0.8);
-  $('#center-user').onclick = () => {
+  const centerObserver = () => {
     setFollow(false);
     if (mode === 'map') zoom.map = Math.max(2.5, zoom.map);
     focus(observer);
   };
+  $('#center-user').onclick = centerObserver;
   $('#center-iss').onclick = () => frameStation(true, true);
   $('#reset').onclick = () => {
     zoom[mode] = 1;
@@ -465,6 +466,7 @@ export const createView = (settings, onError) => {
   new ResizeObserver(resize).observe(viewport);
   return {
     setMode,
+    centerObserver,
     endPick,
     beginPick: onPick => {
       beforePick = { camera: { ...camera }, zoom: { ...zoom }, follow };

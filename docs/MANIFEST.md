@@ -15,6 +15,7 @@ All paths are relative to the repository root. This is a Vite application with n
 | `src/lib/forecast-runner.js` and `src/lib/forecast-worker.js` | Background prediction, request coalescing and fallback |
 | `src/lib/schedule.js` | Pass list, filters, live countdown, shared-pass selection and dated examples |
 | `src/lib/sky.js`, `sky-chart.js` and `sky-data.js` | Sky playback, touch seeking, projection and astronomical landmarks |
+| `src/lib/watch.js`, `wake-lock.js` and `src/watch.css` | Full-screen observing guide, viewing window clock, red lighting and opt-in screen wake lock |
 | `src/lib/earth.js`, `paint-worker.js`, `texture.js` and `raster.js` | Lazy loading, optional OffscreenCanvas, pixel packing, projection and shading |
 | `src/lib/projection.js` and `src/lib/camera.js` | Forward and inverse transforms, zoom anchoring, framing and line of sight |
 | `src/lib/view.js`, `map-labels.js` and `regions.js` | Earth interaction, overlays, label placement, fallback geography and ground regions |
@@ -36,7 +37,7 @@ All paths are relative to the repository root. This is a Vite application with n
 
 - `public/config.js` has the public endpoint and weather options. `.env.example` documents the optional production analytics setting.
 - `public/manifest.json` defines install icons and shortcuts. `public/sw.js` is the service worker template. `vite.config.js` injects the app version, static file list, notices and cache revision.
-- `scripts/package-offline.mjs` produces the single-file tracker from the Vite build. [The dated download](downloads/ISS-Observer-Offline.zip) includes a standalone preview, icon kit and instructions.
+- `scripts/package-offline.mjs` produces the single-file tracker from the Vite build. `scripts/package-download.py` assembles [the offline download](downloads/ISS-Observer-Offline.zip) with the [icon kit](downloads/ISS-Observer-Icons.zip), illustrated brief, licenses and [instructions](downloads/READ-ME.txt).
 - `scripts/build.mjs` and `scripts/serve.mjs` retain the original entry points using Vite. `vercel.json` configures the production build, response headers and routing.
 - `package.json`, `package-lock.json`, `.editorconfig` and `.gitignore` define tooling and repository conventions.
 
@@ -50,5 +51,5 @@ All paths are relative to the repository root. This is a Vite application with n
 ## Project notes
 
 - [README](../README.md), [changelog](../CHANGELOG.md), [asset credits](../ASSETS_LICENSE.md) and [license](../LICENSE)
-- [Tracker](assets/tracker.png), [map](assets/map.jpg), [passes](assets/passes.jpg), [sky](assets/sky.jpg), [phone tracker](assets/mobile.jpg) and [phone sky](assets/mobile-sky.jpg) screenshots
+- [Tracker](assets/tracker.png), [map](assets/map.jpg), [passes](assets/passes.jpg), [sky](assets/sky.jpg), [watch](assets/watch.jpg), [red light](assets/watch-red.jpg), [phone tracker](assets/mobile.jpg) and [phone sky](assets/mobile-sky.jpg) screenshots
 - [Security reporting](../SECURITY.md), [code of conduct](../CODE_OF_CONDUCT.md), [engineering notes](../CLAUDE.md), [task history](../tasks/todo.md) and [lessons](../tasks/lessons.md)

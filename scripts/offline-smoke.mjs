@@ -31,6 +31,10 @@ try {
     await page.waitForSelector('#viewport.ready');
     await page.waitForSelector('#station');
     assert.equal(await page.textContent('#status'), expired ? 'Replay' : 'Estimated');
+    await page.click('[data-open="about"]:visible');
+    await page.waitForSelector('#offline-help');
+    assert.equal(await page.getAttribute('#get-record', 'href'), 'https://celestrak.org/NORAD/elements/gp.php?CATNR=25544&FORMAT=CSV');
+    await page.click('#about .close');
     await page.click('[data-mode="map"]');
     await page.waitForSelector('#workspace[data-view="map"] #station');
     await page.click('#location-button');
@@ -46,6 +50,13 @@ try {
     assert.equal(await page.isVisible('#sky-share'), false);
     assert.equal(await page.isVisible('#sky-clouds'), false);
     assert.equal(await page.isVisible('#example-banner'), expired);
+    assert.equal(await page.isVisible('#watch-open'), !expired);
+    if (!expired) {
+      await page.click('#watch-open');
+      await page.click('#watch-red');
+      assert.equal(await page.isVisible('#watch.red #watch-direction'), true);
+      await page.click('#watch .close');
+    }
     await page.click('#sky-play');
     await page.waitForFunction(() => document.querySelector('#sky-time').textContent.includes('30×'));
     await page.click('nav a[href="#passes"]');

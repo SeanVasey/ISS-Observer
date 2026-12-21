@@ -14,10 +14,10 @@ writeFileSync(new URL('../iss-icon-ios.svg', import.meta.url), tile);
 const brand = new URL('../docs/brand/', import.meta.url);
 mkdirSync(brand, { recursive: true });
 const light = mark.replaceAll('#fafaf6', ink);
-const mono = light.replaceAll('#ff8343', ink);
+const mono = light.replaceAll('#ff8343', ink), white = mono.replaceAll(ink, '#ffffff');
 writeFileSync(new URL('on-light.svg', brand), light);
 writeFileSync(new URL('ink.svg', brand), mono);
-writeFileSync(new URL('white.svg', brand), mono.replaceAll(ink, '#ffffff'));
+writeFileSync(new URL('white.svg', brand), white);
 
 const targets = [
   // iOS supplies its own corner mask. Keep the edges opaque.
@@ -44,6 +44,15 @@ try {
     </style>${rounded ? tile : mark}`);
     await page.screenshot({ path: asset(name), omitBackground: rounded });
     console.log(`✓ ${name} (${size}×${size})`);
+  }
+  // The standalone kit also includes transparent, high-resolution marks
+  // for use outside the PWA. Keep them out of the installed app's cache.
+  const icons = new URL('../artifacts/icons/', import.meta.url);
+  mkdirSync(icons, { recursive: true });
+  await page.setViewportSize({ width: 1024, height: 1024 });
+  for (const [name, svg] of Object.entries({ Icon: tile, 'on-dark': mark, 'on-light': light, ink: mono, white })) {
+    await page.setContent(`<!doctype html><style>*{margin:0}svg{display:block;width:100vw;height:100vh}</style>${svg}`);
+    await page.screenshot({ path: fileURLToPath(new URL(name + '.png', icons)), omitBackground: true });
   }
 } finally {
   await browser.close();

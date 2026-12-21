@@ -1,10 +1,13 @@
 import {
   createIcons, Radar, CalendarDays, Info, MapPin, ChevronDown, Settings, Sun, Moon, Orbit, FolderOpen, Copy,
+  Flashlight, ScanEye, Smartphone,
   ArrowUpFromLine, Gauge, Globe, Cloud, Telescope, ArrowUpRight, Map as MapIcon, Plus, Minus,
   ChevronLeft, ChevronRight, CalendarPlus, Share2, Tags, Crosshair, LocateFixed, Scan, Layers, Pause, Play, Radio, Star, X, Search, RefreshCw
 } from 'lucide';
 import { inject } from '@vercel/analytics';
-import { importElements, initialElements, refreshElements, refreshStatus, sameOrbit, MAX_AGE, MAX_FILE_SIZE, REFRESH_INTERVAL } from './lib/elements.js';
+import {
+  GP_URL, importElements, initialElements, refreshElements, refreshStatus, sameOrbit, MAX_AGE, MAX_FILE_SIZE, REFRESH_INTERVAL
+} from './lib/elements.js';
 import { computePosition, skyPosition, isSatSunlit, orbitNumber } from './lib/orbit.js';
 import { formatAltitude, formatCoord, formatSpeed, formatAzimuth, formatDuration, toDegrees } from './lib/format.js';
 import { groundRegion } from './lib/regions.js';
@@ -20,6 +23,7 @@ const $ = selector => document.querySelector(selector);
 const localOnly = window.VASEY_CONFIG?.localOnly === true;
 createIcons({
   icons: { Radar, CalendarDays, Info, MapPin, ChevronDown, Settings, Sun, Moon, Orbit, FolderOpen, Copy,
+    Flashlight, ScanEye, Smartphone,
     ArrowUpFromLine, Gauge, Globe, Cloud, Telescope, ArrowUpRight, Map: MapIcon, Plus, Minus,
     ChevronLeft, ChevronRight, CalendarPlus, Share2, Tags, Crosshair, LocateFixed, Scan, Layers, Pause, Play, Radio, Star, X, Search, RefreshCw },
   attrs: { 'aria-hidden': 'true' }
@@ -91,6 +95,7 @@ window.addEventListener('hashchange', () => {
 });
 const showLocation = () => {
   $('#location-name').textContent = observer.name;
+  $('#center-user').title = 'Center on ' + observer.name;
   $('#observer span').textContent = observer.name.split(',')[0];
   $('#observer').setAttribute('aria-label', observer.name + ' · Change observer location');
   schedule.calculate(elements, observer, new Date(), link);
@@ -221,7 +226,7 @@ const refresh = async manual => {
   describeSource(manual && next ? 'Orbit checked. ' : '');
 };
 
-const openPicked = setupLocation(observer, place => {
+const openPicked = setupLocation(observer, (place, device) => {
   if (link) {
     link = null;
     setMinimum(localMinimum);
@@ -231,7 +236,8 @@ const openPicked = setupLocation(observer, place => {
   save('vasey-location', observer);
   showLocation();
   update(true);
-  toast('Observer location updated');
+  if (!$('#tracker').hidden) view.centerObserver();
+  toast(device ? 'Location set · ' + observer.name : 'Observer location updated');
 }, () => {
   location.hash = 'tracker';
   view.beginPick(openPicked);
@@ -310,6 +316,10 @@ document.addEventListener('keydown', event => {
 
 $('#refresh').onclick = () => refresh(true);
 $('#refresh').hidden = localOnly;
+if (localOnly) {
+  $('#get-record').href = GP_URL;
+  $('#offline-help').hidden = false;
+}
 $('#about-done').onclick = () => $('#about').close();
 $('#open-file').onclick = () => $('#orbit-file').click();
 $('#orbit-file').onchange = async event => {

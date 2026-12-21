@@ -5,7 +5,7 @@
 </p>
 
 [![CI](https://github.com/SeanVasey/ISS-Observer/actions/workflows/ci.yml/badge.svg)](https://github.com/SeanVasey/ISS-Observer/actions/workflows/ci.yml)
-[![Version](https://img.shields.io/badge/version-2.1.0-ff8b48)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-2.2.0-ff8b48)](CHANGELOG.md)
 [![License](https://img.shields.io/badge/license-MIT-52cca5)](LICENSE)
 
 Follow the International Space Station, find your next visible pass and see where to look in the sky. The globe and map work without an API key, a tile account or WebGL.
@@ -18,15 +18,16 @@ Earth textures adapted from [Solar System Scope](https://www.solarsystemscope.co
 
 ## Plan a sighting
 
-1. **Choose a location.** Seattle is the starting point. Search 34,301 GeoNames cities offline, paste a latitude and longitude, select **Pick on Earth**, or allow device location. Save frequently used places with the star.
+1. **Choose a location.** Seattle is the starting point. Search 34,301 GeoNames cities offline, paste a latitude and longitude, select **Pick on Earth**, or tap **Use my location**. Keep the browser open for the permission prompt. If an embedded preview blocks location, open the tracker in a full browser. Save frequently used places with the star.
 2. **Set your horizon.** In **Passes**, choose **Visible** and set **Clear sky above** to the lowest height you can see. For a row of trees, try 20°. **Top picks** ranks up to three passes by visible elevation (50%), viewing duration (30%) and darkness (20%).
 3. **Read the viewing window.** Expand a pass for directions, times and the full elevation curve. Orange marks the part that may be visible. The highest point of the entire flight can occur in Earth’s shadow. Check the time-zone label, especially when planning for another city.
 4. **Open Sky view.** Hold your screen flat with north toward true north. The outer ring is the horizon and the center is overhead. Tap the path or one of the three cues, move the slider or play at 30×. A pass in progress can follow the current time.
 5. **Take it outside.** Export a calendar event with an optional alert. The share dialog previews the coordinates, defaults to a nearby area and lets you omit the name. A shared horizon applies to that link. If you choose **Check clouds**, the tracker asks before requesting a forecast.
+6. **Watch pass.** In Sky view, open a predicted visible pass. The countdown shows how long until the station appears, then follows its position and counts down to the fade. **Red light** tints this screen. **Keep awake** requests up to 15 minutes on supported devices and turns off when you leave, hide the page or reach the end of the viewing window.
 
 ![Sky view for Seattle showing a northbound landmark, the ISS viewing arc, appearance, highest point and fading cues](docs/assets/sky.jpg)
 
-[Sky view on a phone](docs/assets/mobile-sky.jpg) · [Why Seattle’s 73° pass can be visible only below 10°](docs/RESEARCH.md#what-to-show-an-observer)
+[Sky view on a phone](docs/assets/mobile-sky.jpg) · [Watch pass](docs/assets/watch.jpg) · [Red light](docs/assets/watch-red.jpg) · [Why Seattle’s 73° pass can be visible only below 10°](docs/RESEARCH.md#what-to-show-an-observer)
 
 ## Explore the orbit
 
@@ -41,7 +42,7 @@ Earth textures adapted from [Solar System Scope](https://www.solarsystemscope.co
 
 ## Use it offline
 
-Download the [single-file edition](docs/downloads/ISS-Observer-Offline.zip), extract the archive and open **ISS-Observer.html** in a recent desktop browser. It contains the Earth, city and star data and works without a server. The archive includes the icon kit. Online search, cloud forecasts, automatic orbit downloads and link sharing are omitted in this edition.
+Download the [single-file edition](docs/downloads/ISS-Observer-Offline.zip), extract the archive and open **ISS-Observer.html** in a recent desktop browser. It contains the Earth, city and star data and works without a server. The archive includes the illustrated brief and the [icon kit](docs/downloads/ISS-Observer-Icons.zip). Online search, cloud forecasts, automatic orbit downloads and link sharing are omitted in this edition.
 
 A hosted production build can also be installed. Give the service worker time to finish its first download before going offline. **About** lists the orbit source and epoch. In either edition, **Import file** accepts one recent ISS GP CSV or two-line element set (TLE), with or without a name line. The file is read locally.
 
@@ -76,6 +77,7 @@ npm run preview
 - `npm run test:reference` compares the forecast with frozen Skyfield results for 12 locations. The [research notes](docs/RESEARCH.md) include the comparisons, limitations, provider policies and reproduction steps.
 - Browser tests use local provider fixtures. Set `CHROMIUM_PATH` to use an installed Chromium. With the appropriate Playwright browser installed, run `TEST_BROWSER=firefox node scripts/field-smoke.mjs` or substitute `webkit`. The same selector works with `npm run test:offline`.
 - `npm run icons` regenerates the [app artwork and colorways](docs/brand/README.md) from [one transparent SVG](public/iss-icon.svg).
+- `npm run package:offline` uses Chromium and Python 3.11+ to rebuild the app, render the artwork and create the offline and icons-only ZIPs in `artifacts/`. The copies in `docs/downloads/` are the reviewed release files.
 
 ### Sources and limitations
 

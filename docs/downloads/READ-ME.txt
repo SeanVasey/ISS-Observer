@@ -1,0 +1,56 @@
+ISS Observer     /     VASEY SPACE
+
+1. Extract this ZIP.
+2. Open ISS-Observer.html in a recent desktop browser. It needs no
+   installation, account, map key or web server.
+
+Plan a sighting
+
+  - Drag the globe. Select the station to see its position and distance.
+    Choose 2D Map to see the ground track. Try Line of sight in Map layers.
+  - Choose the location at the top. Search for a city, enter coordinates
+    or choose Pick on Earth. Seattle is the starting point.
+  - Select Passes and expand a pass. Sky view shows where to look.
+    Tap the path or use the slider. Orange marks a possible sighting.
+  - For a predicted visible pass, choose Watch pass to see a countdown and
+    live directions. Red light tints this view. Keep awake is optional on
+    supported devices and lasts up to 15 minutes.
+  - Open ISS-Observer-Research.pdf for an illustrated sighting example,
+    the tools behind the app and the prediction tests.
+
+Refresh the orbit
+
+About shows the date of the saved ISS orbit. Positions are estimates.
+After seven days the tracker switches to dated replay and stops making
+current predictions. In Passes or Sky view, select Explore example for a
+72-hour simulation based on the saved orbit.
+
+For current predictions, open About and choose Import file. Use a recent
+ISS GP CSV or TLE for NORAD 25544. When online, you can get one record
+from CelesTrak with the link in About. If your browser shows text, save
+it as a plain .txt file. Allow at least two hours between downloads.
+You can transfer the file to another device and import it offline.
+
+The hosted app checks for updates. This copy makes no automatic external
+requests. Online place search, pass sharing and cloud forecasts are omitted.
+Some browsers restrict storage and location access for local files.
+City search and manual coordinates still work. If a mobile file viewer
+displays a blank page, open the extracted file in a desktop browser.
+
+Artwork
+
+The ISS-Observer-Icons folder includes transparent marks on light and dark,
+single-color variants, an opaque 1024 px tile, favicons and mobile app icons.
+The central ring is the O in Observer and the station's viewing port.
+
+Credits
+
+Original artwork and code © 2026 Sean Vasey. See LICENSE.txt.
+Earth textures adapted from Solar System Scope and city data adapted
+from GeoNames under CC BY 4.0. Geography comes from Natural Earth.
+See Software-licenses.txt for additional credits.
+
+https://www.solarsystemscope.com/textures/
+https://www.geonames.org/
+https://creativecommons.org/licenses/by/4.0/
+https://github.com/SeanVasey/ISS-Observer

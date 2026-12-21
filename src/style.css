@@ -351,7 +351,7 @@ dialog input, dialog select, .secondary, .primary {
 }
 dialog label { font-size: 13px; color: #c0c9d6; flex: 1; display: block; }
 dialog input, dialog select { margin-top: 7px; color: var(--ink); min-width: 0; background: #0c1018; }
-dialog label + label:not(.row label), #settings p, #location-feedback:not(:empty) { margin-top: 18px; }
+dialog label + label:not(.row label), #settings p { margin-top: 18px; }
 .row { gap: 12px; }
 .primary { border-color: transparent; background: var(--accent); color: #111621; font-weight: 620; }
 #search-form .row { align-items: flex-end; }
@@ -580,7 +580,18 @@ details[open] summary svg { transform: rotate(180deg); }
 #saved-list button:hover { color: var(--accent); }
 #coords-form label > span { color: var(--muted); }
 #coords-form > label { margin: 14px auto; }
-.location-options .secondary { white-space: nowrap; padding-inline: 5px; }
+.location-options .secondary { white-space: nowrap; padding-inline: 5px; margin-bottom: 0; }
+#use-location[aria-busy="true"] { color: var(--accent); border-color: currentColor; }
+#location-feedback:not(:empty) {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-left: 2px solid var(--accent);
+  background: #ff8b480c;
+  color: #f0d3c1;
+  font-size: 13px;
+  line-height: 1.5;
+}
+#open-tracker { display: inline-flex; align-items: center; gap: 5px; min-height: 40px; color: var(--accent); font-size: 13px; }
 @media (max-width: 400px) {
   .location-options, #coords-form .row { gap: 6px; }
   .location-options .secondary { font-size: 12px; gap: 5px; }

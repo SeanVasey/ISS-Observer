@@ -2,6 +2,8 @@
 
 ![The app tile and four versions of the mark on dark, light and orange backgrounds](variations.png)
 
+[Download the complete icon kit](../downloads/ISS-Observer-Icons.zip) with SVGs, transparent 1024 px PNGs, the opaque app tile, favicons and platform sizes.
+
 The central ring doubles as the **O in Observer** and the station’s viewing port. Two pairs of solar panels make the silhouette recognizable at small sizes. A break in the orange orbit lets the panels pass in front of it. The mark uses only flat fills and negative space.
 
 | Use | Source |
