@@ -1,88 +1,50 @@
 #!/usr/bin/env node
-/**
- * Rasterize the app icon (public/iss-icon-ios.svg) into the PNG sizes that
- * iOS Home Screen, the PWA manifest, and legacy favicons require.
- *
- * SVG apple-touch-icons are ignored by iOS, so a real PNG must be shipped.
- * The source SVG uses gradients + Gaussian-blur filters, so it is rendered
- * through headless Chromium (Playwright) for pixel-accurate output rather
- * than a lightweight SVG library that would drop the blur/glow.
- *
- * Run: node scripts/generate-icons.mjs
- */
-import { copyFileSync, readFileSync } from 'node:fs';
+// The transparent header mark is the single source for every installed icon.
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { dirname, join } from 'node:path';
 import { chromium } from 'playwright';
 
-const __dirname = dirname(fileURLToPath(import.meta.url));
-const root = join(__dirname, '..');
-const publicDir = join(root, 'public');
-const svgPath = join(publicDir, 'iss-icon-ios.svg');
-const svg = readFileSync(svgPath, 'utf8');
-const svgDataUri = `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`;
+const asset = name => fileURLToPath(new URL(`../public/${name}`, import.meta.url));
+const mark = readFileSync(asset('iss-icon.svg'), 'utf8');
+const ink = '#0b101a';
+const tile = mark.replace('</title>', `</title>\n  <rect width="100" height="100" rx="23" fill="${ink}"/>`);
+writeFileSync(asset('iss-icon-ios.svg'), tile);
+writeFileSync(new URL('../iss-icon-ios.svg', import.meta.url), tile);
 
-// Darkest tone of the icon body — used as an opaque backdrop for app-tile
-// icons so there is never transparency for iOS to fill with black.
-const APP_BG = '#060b18';
-// Flat backdrop for the maskable icon (mid-body tone).
-const MASKABLE_BG = '#060b18';
+const brand = new URL('../docs/brand/', import.meta.url);
+mkdirSync(brand, { recursive: true });
+const light = mark.replaceAll('#fafaf6', ink);
+const mono = light.replaceAll('#ff8343', ink);
+writeFileSync(new URL('on-light.svg', brand), light);
+writeFileSync(new URL('ink.svg', brand), mono);
+writeFileSync(new URL('white.svg', brand), mono.replaceAll(ink, '#ffffff'));
 
-/**
- * name        output file (in public/)
- * size        square pixel dimension
- * background  opaque colour, or null for transparent
- * scale       fraction of the canvas the icon occupies (padding for maskable)
- */
-const TARGETS = [
-  { name: 'apple-touch-icon.png', size: 180, background: APP_BG, scale: 1 },
-  { name: 'icon-192.png', size: 192, background: APP_BG, scale: 1 },
-  { name: 'icon-512.png', size: 512, background: APP_BG, scale: 1 },
-  { name: 'icon-maskable-512.png', size: 512, background: MASKABLE_BG, scale: 0.8 },
-  { name: 'favicon-96.png', size: 96, background: null, scale: 1 },
-  { name: 'favicon-32.png', size: 32, background: null, scale: 1 },
-  { name: 'favicon-16.png', size: 16, background: null, scale: 1 }
+const targets = [
+  // iOS supplies its own corner mask. Keep the edges opaque.
+  ['../docs/brand/iss-observer-1024.png', 1024],
+  ['apple-touch-icon.png', 180],
+  ['icon-192.png', 192],
+  ['icon-512.png', 512],
+  // The artwork fits inside the maskable 40% safe radius at 84% scale.
+  ['icon-maskable-512.png', 512, 0.84],
+  ['favicon-96.png', 96],
+  ['favicon-32.png', 32],
+  ['favicon-16.png', 16]
 ];
 
-const pageHtml = (size, background, scale) => {
-  const inset = Math.round((size * (1 - scale)) / 2);
-  const iconSize = size - inset * 2;
-  return `<!doctype html><html><head><meta charset="utf-8"><style>
-    html,body{margin:0;padding:0}
-    #stage{width:${size}px;height:${size}px;${background ? `background:${background};` : ''}
-      display:flex;align-items:center;justify-content:center}
-    #stage img{width:${iconSize}px;height:${iconSize}px;display:block}
-  </style></head><body>
-    <div id="stage"><img src="${svgDataUri}" width="${iconSize}" height="${iconSize}"></div>
-  </body></html>`;
-};
-
-const run = async () => {
-  copyFileSync(svgPath, join(root, 'iss-icon-ios.svg'));
-  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
-  try {
-    for (const t of TARGETS) {
-      const page = await browser.newPage({
-        viewport: { width: t.size, height: t.size },
-        deviceScaleFactor: 1
-      });
-      await page.setContent(pageHtml(t.size, t.background, t.scale), {
-        waitUntil: 'load'
-      });
-      const el = await page.$('#stage');
-      await el.screenshot({
-        path: join(publicDir, t.name),
-        omitBackground: t.background === null
-      });
-      await page.close();
-      console.log(`✓ ${t.name} (${t.size}×${t.size})`);
-    }
-  } finally {
-    await browser.close();
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
+try {
+  const page = await browser.newPage({ deviceScaleFactor: 1 });
+  for (const [name, size, scale = 1] of targets) {
+    const rounded = name.startsWith('favicon');
+    await page.setViewportSize({ width: size, height: size });
+    await page.setContent(`<!doctype html><style>
+      body { margin: 0; background: ${rounded ? 'transparent' : ink} }
+      svg { display: block; width: 100vw; height: 100vh; transform: scale(${scale}) }
+    </style>${rounded ? tile : mark}`);
+    await page.screenshot({ path: asset(name), omitBackground: rounded });
+    console.log(`✓ ${name} (${size}×${size})`);
   }
-};
-
-run().catch((err) => {
-  console.error(err);
-  process.exit(1);
-});
+} finally {
+  await browser.close();
+}

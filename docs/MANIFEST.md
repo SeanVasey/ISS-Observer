@@ -20,8 +20,9 @@
 - `public/config.js` — Runtime configuration (Nominatim email).
 - `public/manifest.json` — PWA web app manifest.
 - `public/sw.js` — Service worker for offline caching.
-- `public/iss-icon.svg` — Transparent station logo in the header.
-- `public/iss-icon-ios.svg` — Scalable station and Earth app tile enclosing the ISS badge; source for the favicon and all rasterized app-icon PNGs.
+- `public/iss-icon.svg` — Transparent station and orbit logo in the header, master for the full icon set.
+- `docs/brand/` — Light and dark SVG marks, 1024 px artwork and usage notes.
+- `public/iss-icon-ios.svg` — Rounded app tile generated from the transparent mark.
 - `public/apple-touch-icon.png` — 180×180 iOS Home Screen icon (rasterized from `iss-icon-ios.svg`).
 - `public/icon-192.png`, `public/icon-512.png` — PWA install icons (`purpose: any`).
 - `public/icon-maskable-512.png` — 512×512 safe-zone-padded maskable PWA icon.

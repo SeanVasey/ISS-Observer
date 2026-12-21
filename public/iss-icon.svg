@@ -1,20 +1,14 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none">
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 100 100">
   <title>ISS Observer</title>
-  <defs>
-    <linearGradient id="arc" x1="8" y1="82" x2="96" y2="10" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#fc5425"/><stop offset=".56" stop-color="#ff8b39"/><stop offset="1" stop-color="#ffcf77"/>
-    </linearGradient>
-  </defs>
-  <g transform="rotate(-29 50 50)">
-    <path d="M16 39C-7 44-9 68 49 68c56 0 63-25 34-29 20 7 15 20-34 20S-1 46 16 39Z" fill="url(#arc)" transform="rotate(-10 50 50)"/>
-    <g fill="#f7fbff" transform="translate(0 -6)">
-      <rect x="19" y="23" width="11" height="39" rx="2"/>
-      <rect x="34" y="23" width="10" height="39" rx="2"/>
-      <rect x="61" y="23" width="10" height="39" rx="2"/>
-      <rect x="75" y="23" width="11" height="39" rx="2"/>
-      <path d="M19 40h67v6H19zm30-8h7v5h3v18h-3v6h-7v-6h-3V37h3z"/>
+  <g transform="translate(50 50) rotate(-25)">
+    <path fill="#ff8343" d="M-24-18.5A46.7 27.7-22 0 1 28.5 15.27V5.7A39.3 20.3-22 0 0-8.4-18.5Z M24 18.5A46.7 27.7-22 0 1-28.5-15.27V-5.7A39.3 20.3-22 0 0 8.4 18.5Z"/>
+    <g fill="#fafaf6">
+      <rect x="-25" y="-15" width="6.25" height="30" rx="1"/>
+      <rect x="-15.5" y="-15" width="6.25" height="30" rx="1"/>
+      <rect x="9.25" y="-15" width="6.25" height="30" rx="1"/>
+      <rect x="18.75" y="-15" width="6.25" height="30" rx="1"/>
+      <path d="M-21-2.8H-6.5V2.8H-21Z M21-2.8H6.5V2.8H21Z"/>
+      <circle r="5.5" stroke="#fafaf6" stroke-width="4" fill="none"/>
     </g>
   </g>
-  <path d="M22 89C39 71 72 63 97 77 75 71 52 74 36 89Z" fill="#fff"/>
-  <path d="m29 8 2.3 7.4L39 18l-7.7 2.6L29 28l-2.4-7.4L19 18l7.6-2.6z" fill="#ff9a4d"/>
 </svg>

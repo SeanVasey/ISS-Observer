@@ -19,4 +19,4 @@ The production build includes the dependency license texts in /licenses.txt.
 
 ## Original artwork
 
-The new ISS Observer logo, app tile, station marker and dusk illustration are original SVGs under the repository's [MIT license](LICENSE). The PNG app icons are generated from public/iss-icon-ios.svg with `npm run icons`.
+The new ISS Observer logo, app tile, station marker and dusk illustration are original SVGs under the repository's [MIT license](LICENSE). The PNG app icons are generated from public/iss-icon.svg with `npm run icons`.

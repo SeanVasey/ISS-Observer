@@ -1,7 +1,7 @@
 # ISS Observer — VASEY/SPACE
 
 <p align="center">
-  <img src="public/iss-icon-ios.svg" alt="ISS Observer station and orbit above Earth" width="112" />
+  <img src="public/iss-icon-ios.svg" alt="ISS Observer station, lens and orbit" width="112" />
 </p>
 
 [![CI](https://github.com/SeanVasey/ISS-Observer/actions/workflows/ci.yml/badge.svg)](https://github.com/SeanVasey/ISS-Observer/actions/workflows/ci.yml)
@@ -48,7 +48,7 @@ npm run preview
 
 The browser test launches its own Vite preview. Set `CHROMIUM_PATH` to use an installed Chromium executable. The test covers both Earth views with WebGL disabled, touch and keyboard interaction, pass sharing, calendar export, saved preferences, unavailable imagery, offline reload and expired elements.
 
-Use `npm run icons` after editing [the app icon](public/iss-icon-ios.svg). It regenerates the install icons, favicons and the root SVG copy.
+Use `npm run icons` after editing [the master mark](public/iss-icon.svg). It regenerates the install icons, favicons, SVG colorways and the 1024 px tile. [Download the icon variants](docs/brand/README.md).
 
 ## Sources and accuracy
 
