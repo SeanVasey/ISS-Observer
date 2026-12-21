@@ -34,10 +34,9 @@ export const formatAltitude = (km, units) => {
 };
 
 export const formatSpeed = (kmPerSec, units) => {
-  if (units === 'imperial') {
-    return `${(kmPerSec * 2236.94).toFixed(0)} mph`;
-  }
-  return `${kmPerSec.toFixed(2)} km/s`;
+  const imperial = units === 'imperial';
+  const speed = Math.round(kmPerSec * (imperial ? 2236.94 : 3600));
+  return speed.toLocaleString('en-US') + (imperial ? ' mph' : ' km/h');
 };
 
 export const formatTime = (date, timeFormat) => {

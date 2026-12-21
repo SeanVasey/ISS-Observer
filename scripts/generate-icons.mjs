@@ -10,14 +10,10 @@
  *
  * Run: node scripts/generate-icons.mjs
  */
-import { readFileSync } from 'node:fs';
+import { copyFileSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { createRequire } from 'node:module';
-
-const require = createRequire(import.meta.url);
-// Playwright is installed globally in this environment.
-const { chromium } = require('/opt/node22/lib/node_modules/playwright');
+import { chromium } from 'playwright';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const root = join(__dirname, '..');
@@ -28,9 +24,9 @@ const svgDataUri = `data:image/svg+xml;base64,${Buffer.from(svg).toString('base6
 
 // Darkest tone of the icon body — used as an opaque backdrop for app-tile
 // icons so there is never transparency for iOS to fill with black.
-const APP_BG = '#030809';
+const APP_BG = '#060b18';
 // Flat backdrop for the maskable icon (mid-body tone).
-const MASKABLE_BG = '#06141A';
+const MASKABLE_BG = '#060b18';
 
 /**
  * name        output file (in public/)
@@ -62,7 +58,8 @@ const pageHtml = (size, background, scale) => {
 };
 
 const run = async () => {
-  const browser = await chromium.launch();
+  copyFileSync(svgPath, join(root, 'iss-icon-ios.svg'));
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
   try {
     for (const t of TARGETS) {
       const page = await browser.newPage({
@@ -70,7 +67,7 @@ const run = async () => {
         deviceScaleFactor: 1
       });
       await page.setContent(pageHtml(t.size, t.background, t.scale), {
-        waitUntil: 'networkidle'
+        waitUntil: 'load'
       });
       const el = await page.$('#stage');
       await el.screenshot({

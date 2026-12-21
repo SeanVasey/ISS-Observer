@@ -4,19 +4,24 @@
 
 - `index.html` — App shell with PWA meta tags and ISS Observer UI.
 - `src/main.js` — App bootstrap, state management, UI wiring, and visualization.
-- `src/style.css` — Monochrome design system and responsive layout.
+- `src/style.css` — Dark tracking interface and responsive layout.
 - `src/lib/format.js` — Formatting helpers, scoring, and brightness estimation.
-- `src/lib/orbit.js` — TLE fetch/cache, orbital propagation, sun position, and sunlight detection.
+- `src/lib/orbit.js` — SGP4 propagation, sun position, and sunlight detection.
 - `src/lib/passes.js` — 72-hour pass prediction and visibility analysis.
 - `src/lib/share.js` — Share link build/parse helpers and shared-pass matching.
+- `src/lib/elements.js` — ISS element validation, refresh and replay.
+- `src/lib/earth.js`, `projection.js` and `view.js` — Canvas textures, projections, paths, markers and input.
+- `src/lib/timeline.js` — Playback, scrubbing and time ruler.
+- `src/lib/schedule.js` and `location.js` — Pass interface, calendar export and observer selection.
+- `src/assets/` — Bundled Earth, cloud and night textures, local city coordinates and SVG illustrations.
 
 ## Public Assets
 
 - `public/config.js` — Runtime configuration (Nominatim email).
 - `public/manifest.json` — PWA web app manifest.
 - `public/sw.js` — Service worker for offline caching.
-- `public/iss-icon.svg` — Transparent-background ISS badge, used as the in-app logo (hero header, map marker).
-- `public/iss-icon-ios.svg` — Full-bleed app-icon tile (1024×1024) enclosing the ISS badge; source for the favicon and all rasterized app-icon PNGs.
+- `public/iss-icon.svg` — Transparent station logo in the header.
+- `public/iss-icon-ios.svg` — Scalable station and Earth app tile enclosing the ISS badge; source for the favicon and all rasterized app-icon PNGs.
 - `public/apple-touch-icon.png` — 180×180 iOS Home Screen icon (rasterized from `iss-icon-ios.svg`).
 - `public/icon-192.png`, `public/icon-512.png` — PWA install icons (`purpose: any`).
 - `public/icon-maskable-512.png` — 512×512 safe-zone-padded maskable PWA icon.
@@ -26,12 +31,14 @@
 
 - `tests/format.test.js` — Unit tests for format helpers (Node.js native test runner).
 - `tests/share.test.js` — Unit tests for share link helpers and shared-pass matching.
+- `tests/tracking.test.js` — Earth coordinates, ISS elements, pass windows and calendar tests.
+- `scripts/smoke.mjs` — Playwright production and offline tests.
 
 ## Infrastructure
 
-- `vite.config.js` — Vite bundler configuration with chunk splitting.
+- `vite.config.js` — Vite bundler configuration, asset precaching and license notices.
 - `vercel.json` — Vercel deployment, headers, and SPA rewrites.
-- `.github/workflows/ci.yml` — CI pipeline (install → lint → test → build).
+- `.github/workflows/ci.yml` — CI pipeline (install → lint, test, build, audit and browser tests).
 - `scripts/lint.mjs` — Syntax lint (`node --check`).
 - `scripts/generate-icons.mjs` — Rasterizes `public/iss-icon-ios.svg` into all app-icon/favicon PNG sizes via headless Chromium.
 - `scripts/build.mjs` — Legacy static build packaging.
@@ -44,6 +51,8 @@
 - `tasks/lessons.md` — Accumulated patterns from corrections and mistakes.
 
 ## Documentation
+
+- `docs/assets/tracker.png` — Production tracker screenshot.
 
 - `CLAUDE.md` — AI assistant engineering guidelines and project context.
 - `README.md` — Product overview, setup, and deployment.

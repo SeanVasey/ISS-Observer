@@ -23,3 +23,7 @@ Accumulated patterns from corrections and mistakes. Review at session start.
 
 - **Pattern**: When bumping the version, update all locations in a single commit: `package.json`, `index.html` version pill, `sw.js` cache name, `README.md` badge, and `CHANGELOG.md`.
 - **Why**: Inconsistent versions across files cause confusion and can break cache invalidation in the service worker.
+
+## Offline asset requests
+
+- Module and stylesheet requests can include an Origin header that was absent during precaching. For the explicit list of same-origin public assets, matching without Vary allows an offline reload. Test by turning off networking and reloading the production build in a browser.

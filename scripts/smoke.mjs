@@ -1,0 +1,162 @@
+// Run against a production build so the service worker and local imagery
+// are included. Fix time relative to the bundled elements for repeatability.
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright';
+import { preview } from 'vite';
+import { initialElements } from '../src/lib/elements.js';
+
+const server = await preview({ preview: { host: '127.0.0.1', port: 0 } });
+const url = 'http://127.0.0.1:' + server.httpServer.address().port;
+let browser;
+try {
+  browser = await chromium.launch({
+    executablePath: process.env.CHROMIUM_PATH,
+    args: ['--disable-webgl']
+  });
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 900 },
+    permissions: ['clipboard-read', 'clipboard-write'],
+    reducedMotion: 'reduce'
+  });
+  const page = await context.newPage();
+  page.setDefaultTimeout(8000);
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  const external = new Set();
+  await context.route('**/*', route => {
+    const request = route.request().url();
+    if (request.startsWith(url)) return route.continue();
+    external.add(new URL(request).hostname);
+    return route.abort();
+  });
+  await page.clock.setFixedTime(initialElements().epoch + 60000);
+  await page.goto(url);
+  await page.waitForSelector('#viewport.ready');
+  await page.waitForSelector('#station');
+  await page.waitForFunction(() => document.querySelector('#status').textContent === 'Estimated');
+  const assertEarth = async () => {
+    await page.waitForFunction(() => {
+      const canvas = document.querySelector('#earth');
+      if (canvas.width < 300) return false;
+      const ctx = canvas.getContext('2d');
+      return ctx.getImageData(canvas.width / 2, canvas.height / 2, 1, 1).data[3] === 255;
+    });
+  };
+  await assertEarth();
+  await page.click('[data-mode="map"]');
+  await assertEarth();
+  await page.click('#center-user');
+  await page.click('#zoom-in');
+  await page.click('#zoom-out');
+  await page.click('#reset');
+  await page.click('[data-mode="globe"]');
+  await page.click('#layers-toggle');
+  await page.uncheck('[data-layer="path"]');
+  assert.equal(await page.isHidden('#legend'), true);
+  await page.check('[data-layer="path"]');
+  await page.check('[data-layer="sun"]');
+  await page.keyboard.press('Escape');
+  await page.locator('#viewport').press('ArrowLeft');
+  assert.equal(await page.getAttribute('#center-iss', 'aria-pressed'), 'false');
+  await page.click('#center-iss');
+  const surface = await page.locator('#viewport').boundingBox();
+  const x = surface.x + surface.width / 2;
+  const y = surface.y + surface.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 100, y + 20, { steps: 3 });
+  await page.mouse.up();
+  assert.equal(await page.getAttribute('#center-iss', 'aria-pressed'), 'false');
+  await page.mouse.wheel(0, -100);
+  await page.click('#reset');
+  await page.click('#play');
+  const before = await page.textContent('#latitude');
+  await page.locator('#seek').fill('900');
+  assert.notEqual(await page.textContent('#latitude'), before);
+  await page.selectOption('#speed', '60');
+  await page.click('#live');
+  assert.equal(await page.textContent('#latitude'), before);
+  await page.click('[data-open="settings"]');
+  await page.selectOption('[data-setting="units"]', 'imperial');
+  await page.keyboard.press('Escape');
+  assert.match(await page.textContent('#velocity'), /mph/);
+  await page.click('#next');
+  await page.waitForSelector('details[open] .profile');
+  const [file] = await Promise.all([
+    page.waitForEvent('download'), page.click('details[open] [data-download]')
+  ]);
+  assert.match(file.suggestedFilename(), /\.ics$/);
+  await page.click('details[open] [data-share]');
+  const shared = await page.evaluate(() => navigator.clipboard.readText());
+  assert.match(shared, /pass=/);
+  await page.click('[data-filter="best"]');
+  assert.ok((await page.locator('details').count()) <= 3);
+
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.click('#location-button');
+  await page.fill('#location-search', 'Tokyo');
+  await page.locator('#results button').first().click();
+  assert.match(await page.textContent('#location-name'), /Tokyo/);
+  await page.goto(shared);
+  await page.waitForSelector('details.shared[open]');
+  assert.equal(await page.textContent('#location-name'), 'Seattle, WA');
+  await page.click('#location-button');
+  await page.fill('#location-lat', '0');
+  await page.fill('#location-lon', '0');
+  await page.click('#coords-form button');
+  assert.equal(new URL(page.url()).search, '');
+  await page.click('nav a[href="#tracker"]');
+  for (const width of [320, 390, 600, 768, 1024, 1366]) {
+    await page.setViewportSize({ width, height: 812 });
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  }
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+  await context.setOffline(true);
+  await page.reload();
+  await page.waitForSelector('#viewport.ready');
+  await assertEarth();
+  assert.equal(await page.textContent('#location-name'), 'Custom coordinates');
+  assert.match(await page.textContent('#velocity'), /mph/);
+  await page.click('[data-mode="map"]');
+  await assertEarth();
+  await page.clock.setFixedTime(initialElements().epoch + 86400000 * 10);
+  await page.reload();
+  await page.waitForSelector('#viewport.ready');
+  assert.equal(await page.textContent('#status'), 'Replay');
+  assert.equal(await page.locator('#schedule details').count(), 0);
+  // A fresh install must still draw the vector Earth if textures fail.
+  const mobile = await browser.newContext({
+    serviceWorkers: 'block', hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 }
+  });
+  const phone = await mobile.newPage();
+  phone.on('pageerror', error => errors.push(error.message));
+  await phone.route('**/*', route => {
+    const request = route.request().url();
+    if (!request.startsWith(url) || request.endsWith('.webp')) return route.abort();
+    return route.continue();
+  });
+  await phone.goto(url);
+  await phone.waitForSelector('#viewport.ready');
+  assert.ok(await phone.isDisabled('[data-layer="clouds"]'));
+  const cdp = await mobile.newCDPSession(phone);
+  const visual = await phone.locator('#viewport').boundingBox();
+  const touch = (type, positions) => cdp.send('Input.dispatchTouchEvent', {
+    type, touchPoints: positions.map((x, id) => ({ x, y: visual.y + visual.height / 2, id }))
+  });
+  await touch('touchStart', [130, 200]);
+  await touch('touchMove', [90, 240]);
+  await touch('touchEnd', []);
+  await phone.waitForFunction(() => document.querySelector('#halo').offsetWidth > 400);
+  await phone.tap('[data-mode="map"]');
+  await touch('touchStart', [125]);
+  await touch('touchMove', [223]);
+  await touch('touchEnd', []);
+  assert.equal(await phone.getAttribute('#center-iss', 'aria-pressed'), 'false');
+  await mobile.close();
+  assert.deepEqual(errors, []);
+  assert.deepEqual([...external].sort(), ['api.wheretheiss.at', 'celestrak.org']);
+  console.log('Keyless views, passes, preferences, sharing, mobile and offline reload passed.');
+} finally {
+  await browser?.close();
+  await server.close();
+}

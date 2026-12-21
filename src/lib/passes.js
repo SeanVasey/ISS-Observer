@@ -1,25 +1,11 @@
+import * as satellite from 'satellite.js';
+import sunCalc from 'suncalc';
 import { toDegrees, scorePass, estimateBrightness } from './format.js';
 import { computeLookAngles, isSatSunlit } from './orbit.js';
 
-const STEP_SECONDS = 20;
+const STEP_MS = 20000;
 const PASS_WINDOW_HOURS = 72;
-const getSatellite = () => {
-  const satellite = globalThis.satellite;
-  if (!satellite) {
-    throw new Error('satellite.js is not loaded.');
-  }
-  return satellite;
-};
-const getSunCalc = () => {
-  const sunCalc = globalThis.SunCalc;
-  if (!sunCalc) {
-    throw new Error('SunCalc is not loaded.');
-  }
-  return sunCalc;
-};
-
 const isObserverDark = (date, observer) => {
-  const sunCalc = getSunCalc();
   const sunPosition = sunCalc.getPosition(date, observer.lat, observer.lon);
   const sunAltitude = toDegrees(sunPosition.altitude);
   return { dark: sunAltitude < -6, altitude: sunAltitude };
@@ -27,9 +13,11 @@ const isObserverDark = (date, observer) => {
 
 const buildPass = (pass, observer) => {
   const duration = (pass.end - pass.start) / 1000;
-  const darkAtPeak = isObserverDark(pass.peakTime, observer).altitude;
-  const score = scorePass(pass.maxElevation, duration, darkAtPeak);
-  const brightness = estimateBrightness(pass.maxElevation, darkAtPeak);
+  const visibleDuration = pass.visibleSegments.reduce((seconds, segment) =>
+    seconds + ((segment.end || pass.end) - segment.start) / 1000, 0);
+  const darkAtPeak = isObserverDark(pass.bestTime || pass.peakTime, observer).altitude;
+  const score = scorePass(pass.visibleElevation, visibleDuration, darkAtPeak);
+  const brightness = estimateBrightness(pass.visibleElevation, darkAtPeak);
   return {
     ...pass,
     duration,
@@ -39,7 +27,6 @@ const buildPass = (pass, observer) => {
 };
 
 export const computePasses = (satrec, observer, start = new Date()) => {
-  const satellite = getSatellite();
   const passes = [];
   const endTime = new Date(start.getTime() + PASS_WINDOW_HOURS * 3600 * 1000);
   let currentPass = null;
@@ -47,9 +34,10 @@ export const computePasses = (satrec, observer, start = new Date()) => {
   let peakData = null;
 
   for (
-    let time = new Date(start);
+    // Include the rise of a pass already in progress.
+    let time = new Date(Math.floor(start.getTime() / STEP_MS) * STEP_MS - 15 * 60000);
     time <= endTime;
-    time = new Date(time.getTime() + STEP_SECONDS * 1000)
+    time = new Date(time.getTime() + STEP_MS)
   ) {
     const { position } = satellite.propagate(satrec, time);
     if (!position) {
@@ -70,6 +58,8 @@ export const computePasses = (satrec, observer, start = new Date()) => {
         end: null,
         endAz: null,
         visible: false,
+        visibleElevation: 0,
+        elevations: [],
         visibleSegments: []
       };
       maxElevation = elevationDeg;
@@ -82,10 +72,15 @@ export const computePasses = (satrec, observer, start = new Date()) => {
         peakData = { time: new Date(time), az: azimuthDeg };
       }
 
+      currentPass.elevations.push(Math.max(0, elevationDeg));
       const sunlit = isSatSunlit(position, time);
       const { dark } = isObserverDark(time, observer);
-      if (sunlit && dark) {
+      if (elevationDeg > 0 && sunlit && dark) {
         currentPass.visible = true;
+        if (elevationDeg > currentPass.visibleElevation) {
+          currentPass.bestTime = new Date(time);
+          currentPass.visibleElevation = elevationDeg;
+        }
         const lastSegment = currentPass.visibleSegments.at(-1);
         if (!lastSegment || lastSegment.end) {
           currentPass.visibleSegments.push({ start: new Date(time), end: null });
@@ -103,7 +98,7 @@ export const computePasses = (satrec, observer, start = new Date()) => {
         currentPass.maxElevation = maxElevation;
         currentPass.peakTime = peakData.time;
         currentPass.peakAz = peakData.az;
-        passes.push(buildPass(currentPass, observer));
+        if (currentPass.end > start) passes.push(buildPass(currentPass, observer));
         currentPass = null;
         maxElevation = -90;
         peakData = null;
@@ -117,23 +112,8 @@ export const computePasses = (satrec, observer, start = new Date()) => {
     currentPass.maxElevation = maxElevation;
     currentPass.peakTime = peakData?.time ?? currentPass.start;
     currentPass.peakAz = peakData?.az ?? currentPass.startAz;
-    passes.push(buildPass(currentPass, observer));
+    if (currentPass.end > start) passes.push(buildPass(currentPass, observer));
   }
 
   return passes;
-};
-
-export const describeVisibility = (pass) => {
-  if (!pass.visible) {
-    return 'Not visible (daylight or shadowed)';
-  }
-  if (!pass.visibleSegments.length) {
-    return 'Visible briefly';
-  }
-  const segment = pass.visibleSegments[0];
-  if (segment && segment.end) {
-    const duration = Math.round((segment.end - segment.start) / 60000);
-    if (duration >= 4) return 'Visible for most of pass';
-  }
-  return 'Visible in part of pass';
 };

@@ -4,9 +4,8 @@
   "description": "Real-time ISS tracking, pass predictions, and viewing recommendations.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#ffffff",
-  "orientation": "portrait-primary",
+  "background_color": "#070a10",
+  "theme_color": "#070a10",
   "categories": ["education", "utilities"],
   "icons": [
     {

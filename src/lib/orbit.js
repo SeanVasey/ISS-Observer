@@ -1,69 +1,15 @@
+import * as satellite from 'satellite.js';
 import { toDegrees, toRadians } from './format.js';
 
-const TLE_URL =
-  'https://celestrak.org/NORAD/elements/gp.php?CATNR=25544&FORMAT=TLE';
-const CACHE_KEY = 'iss-tle-cache-v1';
-const CACHE_TTL_MS = 12 * 60 * 60 * 1000;
 const EARTH_RADIUS_KM = 6371;
 
-const getSatellite = () => {
-  const satellite = globalThis.satellite;
-  if (!satellite) {
-    throw new Error('satellite.js is not loaded.');
-  }
-  return satellite;
-};
-
-export const fetchTle = async () => {
-  try {
-    const cached = localStorage.getItem(CACHE_KEY);
-    if (cached) {
-      const parsed = JSON.parse(cached);
-      if (Date.now() - parsed.timestamp < CACHE_TTL_MS && parsed.tle?.length === 3) {
-        return parsed.tle;
-      }
-    }
-  } catch {
-    // localStorage unavailable or corrupt - fetch fresh
-  }
-
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 15000);
-  let response;
-  try {
-    response = await fetch(TLE_URL, { signal: controller.signal });
-  } finally {
-    clearTimeout(timeoutId);
-  }
-  if (!response.ok) {
-    throw new Error('Unable to fetch TLE data.');
-  }
-  const text = await response.text();
-  const lines = text.trim().split('\n');
-  if (lines.length < 3) {
-    throw new Error('Invalid TLE response.');
-  }
-  const tle = lines.slice(0, 3);
-  try {
-    localStorage.setItem(
-      CACHE_KEY,
-      JSON.stringify({ tle, timestamp: Date.now() })
-    );
-  } catch {
-    // localStorage unavailable - skip caching
-  }
-  return tle;
-};
-
 export const getSatrec = (tle) => {
-  const satellite = getSatellite();
   return satellite.twoline2satrec(tle[1], tle[2]);
 };
 
 export const computePosition = (satrec, date = new Date()) => {
-  const satellite = getSatellite();
   const { position, velocity } = satellite.propagate(satrec, date);
-  if (!position || !velocity) {
+  if (!position || !velocity || !Number.isFinite(position.x) || !Number.isFinite(velocity.x)) {
     return null;
   }
   const gmst = satellite.gstime(date);
@@ -91,7 +37,7 @@ export const computeGroundTrack = (satrec, startDate, minutes, stepSeconds) => {
     const date = new Date(startDate.getTime() + i * stepSeconds * 1000);
     const position = computePosition(satrec, date);
     if (position) {
-      points.push({ lat: position.lat, lon: position.lon, date });
+      points.push({ lat: position.lat, lon: position.lon, altitude: position.altitude, date });
     }
   }
   return points;
@@ -103,7 +49,6 @@ export const computeGroundTrack = (satrec, startDate, minutes, stepSeconds) => {
  * This replaces satellite.sunPos() which is not available in satellite.js v5.
  */
 const computeSunEci = (date) => {
-  const satellite = getSatellite();
   const jd = satellite.jday(
     date.getUTCFullYear(),
     date.getUTCMonth() + 1,
@@ -198,22 +143,15 @@ export const isSatSunlit = (positionEci, date) => {
  * Uses simplified astronomical calculation for declination and hour angle.
  */
 export const getSunSubPoint = (date) => {
-  // Declination from day of year (Earth's axial tilt)
-  const dayOfYear = Math.floor((date - new Date(date.getFullYear(), 0, 0)) / 86400000);
-  const declination = -23.44 * Math.cos(toRadians((360 / 365) * (dayOfYear + 10)));
-
-  // Sun longitude from UTC time (15 degrees per hour, solar noon at 12:00 UTC = 0° lon)
-  const hours = date.getUTCHours() + date.getUTCMinutes() / 60 + date.getUTCSeconds() / 3600;
-  const sunLon = -(hours - 12) * 15;
-
+  const sun = computeSunEci(date);
+  const lon = toDegrees(Math.atan2(sun.y, sun.x) - satellite.gstime(date));
   return {
-    lat: declination,
-    lon: ((sunLon + 180) % 360) - 180
+    lat: toDegrees(Math.atan2(sun.z, Math.hypot(sun.x, sun.y))),
+    lon: ((lon + 540) % 360) - 180
   };
 };
 
 export const computeLookAngles = (observer, positionEci, gmst) => {
-  const satellite = getSatellite();
   const observerGd = {
     longitude: satellite.degreesToRadians(observer.lon),
     latitude: satellite.degreesToRadians(observer.lat),

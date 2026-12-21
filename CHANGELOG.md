@@ -5,6 +5,25 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.0] — 2026-12-21
+
+### Added
+
+- A responsive tracker with orbit playback, layer controls, keyboard navigation and a new icon for browsers and installed apps.
+- Pass filters, elevation profiles, viewing windows and local suggestions for over 7,000 places.
+- A second orbital data provider, a dated fallback, a replay mode and automated offline browser checks.
+
+### Changed
+
+- Replaced the two simultaneous views with a full-size globe or map using local imagery and Canvas 2D. Existing single-view preferences are retained. The former combined view opens on the globe.
+- Default units are metric with speed in km/h. Existing imperial preferences still work.
+- Updated the Node.js requirement for Vite 7. Use Node.js 22.12+ for development.
+
+### Fixed
+
+- Past and predicted paths now sample opposite sides of the selected instant. The globe accounts for the station's altitude and occlusion.
+- Countdown and ranking use the visible segment of a pass. The service worker precaches the assets required for an offline reload.
+
 ## [1.4.2] — 2026-07-16
 
 ### Changed

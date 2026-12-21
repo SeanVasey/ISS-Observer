@@ -1,7 +1,7 @@
 {
   "name": "iss-observer",
   "private": true,
-  "version": "1.4.2",
+  "version": "2.0.0",
   "type": "module",
   "description": "Real-time ISS tracking PWA with pass predictions, visibility analysis, and synchronized 2D/3D visualization",
   "scripts": {
@@ -11,10 +11,12 @@
     "lint": "node scripts/lint.mjs",
     "test": "node --test",
     "test:watch": "node --test --watch",
-    "start": "vite"
+    "start": "vite",
+    "test:browser": "node scripts/smoke.mjs",
+    "icons": "node scripts/generate-icons.mjs"
   },
   "engines": {
-    "node": ">=18"
+    "node": "^20.19.0 || >=22.12.0"
   },
   "keywords": [
     "iss",
@@ -25,15 +27,17 @@
     "pwa"
   ],
   "dependencies": {
+    "@fontsource-variable/inter": "^5.3.2",
+    "@fontsource/ibm-plex-mono": "^5.3.2",
     "@vercel/analytics": "^1.6.1",
-    "globe.gl": "^2.45.0",
-    "leaflet": "^1.9.4",
-    "@joergdietrich/leaflet.terminator": "^1.0.0",
+    "lucide": "^1.94.0",
     "satellite.js": "^5.0.0",
     "suncalc": "^1.9.0",
-    "three": "^0.169.0"
+    "topojson-client": "^3.1.0",
+    "world-atlas": "^2.0.2"
   },
   "devDependencies": {
-    "vite": "^7.3.0"
+    "playwright": "^1.66.1",
+    "vite": "^7.3.8"
   }
 }

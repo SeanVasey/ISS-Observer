@@ -1,162 +1,49 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 512 512">
+  <title>ISS Observer</title>
   <defs>
-    <linearGradient id="tp_body" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#08222B"/>
-      <stop offset="0.55" stop-color="#06141A"/>
-      <stop offset="1" stop-color="#030809"/>
+    <radialGradient id="sky" cx=".33" cy=".9" r=".98">
+      <stop stop-color="#2f66b5"/><stop offset=".49" stop-color="#101e40"/><stop offset="1" stop-color="#050911"/>
+    </radialGradient>
+    <linearGradient id="wing" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#fff"/><stop offset=".47" stop-color="#ecf5ff"/><stop offset=".5" stop-color="#a2bfdc"/><stop offset=".56" stop-color="#effaff"/><stop offset="1" stop-color="#95b8e2"/>
     </linearGradient>
-    <linearGradient id="tp_sheen" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.11"/>
-      <stop offset="0.16" stop-color="#FFFFFF" stop-opacity="0"/>
+    <linearGradient id="tail">
+      <stop stop-color="#eb4214"/><stop offset=".3" stop-color="#ff6721"/><stop offset=".75" stop-color="#ffad40"/><stop offset="1" stop-color="#ffec99"/>
     </linearGradient>
-    <filter id="tp_glow" x="-30%" y="-30%" width="160%" height="160%" color-interpolation-filters="sRGB">
-      <feGaussianBlur in="SourceGraphic" stdDeviation="14"/>
-    </filter>
-    <clipPath id="tp_clip">
-      <rect x="22" y="22" width="980" height="980" rx="212" ry="212"/>
-    </clipPath>
-    <linearGradient id="fb_border" x1="0" y1="0" x2="0" y2="1024" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#24E9FF"/>
-      <stop offset="0.45" stop-color="#00E5FF"/>
-      <stop offset="1" stop-color="#00AEC2"/>
-    </linearGradient>
+    <radialGradient id="earth" cx=".5" cy="1" r="1">
+      <stop offset=".66" stop-color="#030714"/><stop offset=".88" stop-color="#0a204d"/><stop offset=".96" stop-color="#1966cf"/><stop offset=".99" stop-color="#5cc6ff"/><stop offset="1" stop-color="#edfeff"/>
+    </radialGradient>
+    <clipPath id="tile"><rect width="512" height="512" rx="110"/></clipPath>
+    <filter id="bloom" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="13"/></filter>
+    <path id="star" d="M0-26C4-6 5-5 24 0 5 4 4 5 0 26-4 5-5 4-24 0-5-5-4-6 0-26Z"/>
+    <path id="trail" d="M116 225C-68 269 98 360 317 328 511 299 532 214 392 221 516 236 416 291 292 298 102 311 1 268 116 225Z"/>
+    <path id="array" d="M-137-82q0-6 6-6h35q6 0 6 6V82q0 6-6 6h-35q-6 0-6-6zm60 0q0-6 6-6h33q6 0 6 6V82q0 6-6 6h-33q-6 0-6-6z"/>
+    <path id="horizon" d="M-100 645a478 255 0 1 1 956 0Z"/>
   </defs>
-<!-- Full-bleed border plate: opaque edge-to-edge; iOS applies its own squircle mask, so light/dark mode never shows through -->
-<rect x="0" y="0" width="1024" height="1024" fill="url(#fb_border)"/>
-
-
-  <!-- clipped: body + sheen + mark -->
-  <g clip-path="url(#tp_clip)">
-    <rect x="22" y="22" width="980" height="980" rx="212" ry="212" fill="url(#tp_body)"/>          <!-- 2. Body glass -->
-    <rect x="22" y="22" width="980" height="980" rx="212" ry="212" fill="url(#tp_sheen)"/>
-    <rect x="22" y="22" width="980" height="980" rx="212" ry="212" fill="none" stroke="#00E5FF" stroke-width="36" opacity="0.5" filter="url(#tp_glow)"/>         <!-- 3. Upper sheen -->
-    <g transform="translate(512,512) scale(3.2914) translate(-128,-128)">                          <!-- 4. Mark (unaltered) -->
-<defs>
-    <radialGradient id="bg" cx="32%" cy="28%" r="85%">
-      <stop offset="0%" stop-color="#1C2430"/>
-      <stop offset="55%" stop-color="#121821"/>
-      <stop offset="100%" stop-color="#0B0F14"/>
-    </radialGradient>
-
-    <linearGradient id="panelBlue" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#7AD8FF"/>
-      <stop offset="100%" stop-color="#1976D2"/>
-    </linearGradient>
-
-    <linearGradient id="trussGrad" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0%" stop-color="#EDF2F8"/>
-      <stop offset="50%" stop-color="#D8E2ED"/>
-      <stop offset="100%" stop-color="#C0CCD9"/>
-    </linearGradient>
-
-    <filter id="arcGlow" x="-20%" y="-20%" width="140%" height="140%">
-      <feGaussianBlur in="SourceGraphic" stdDeviation="3" result="blur"/>
-      <feMerge>
-        <feMergeNode in="blur"/>
-        <feMergeNode in="SourceGraphic"/>
-      </feMerge>
-    </filter>
-
-    <radialGradient id="earthGlow" cx="50%" cy="95%" r="60%">
-      <stop offset="0%" stop-color="#1E88E5" stop-opacity="0.15"/>
-      <stop offset="100%" stop-color="#1E88E5" stop-opacity="0"/>
-    </radialGradient>
-
-    <linearGradient id="orbitGrad" x1="0" y1="1" x2="1" y2="0">
-      <stop offset="0%" stop-color="#00B8E6" stop-opacity="0.6"/>
-      <stop offset="40%" stop-color="#00DFFF"/>
-      <stop offset="100%" stop-color="#00EAFF" stop-opacity="0.7"/>
-    </linearGradient>
-
-    <linearGradient id="moduleGrad" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#FFFFFF"/>
-      <stop offset="100%" stop-color="#E0E8F0"/>
-    </linearGradient>
-
-    <linearGradient id="radiatorGrad" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#4FC3F7"/>
-      <stop offset="100%" stop-color="#29B6F6"/>
-    </linearGradient>
-    
-    <linearGradient id="earthHorizon" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#00B8E6" stop-opacity="0.4"/>
-      <stop offset="15%" stop-color="#1976D2" stop-opacity="0.8"/>
-      <stop offset="100%" stop-color="#0B0F14" stop-opacity="0.9"/>
-    </linearGradient>
-
-    <clipPath id="badgeClip">
-      <circle cx="128" cy="128" r="112"/>
-    </clipPath>
-</defs>
-
-  <circle cx="128" cy="128" r="112" fill="url(#bg)"/>
-
-  <circle cx="128" cy="128" r="112" fill="url(#earthGlow)"/>
-
-  <circle cx="128" cy="128" r="112" fill="none" stroke="#1E2A38" stroke-width="11"/>
-  <circle cx="128" cy="128" r="112" fill="none" stroke="#3A4A5C" stroke-width="1.5" stroke-opacity="0.4"/>
-
-  <g clip-path="url(#badgeClip)">
-    
-    <path d="M 0 205 Q 128 175 256 205 L 256 256 L 0 256 Z" fill="url(#earthHorizon)"/>
-    <path d="M 0 205 Q 128 175 256 205" fill="none" stroke="#7AD8FF" stroke-width="1.5" opacity="0.6"/>
-
-    <path d="M 28 158 A 135 135 0 0 1 178 30"
-          fill="none"
-          stroke="url(#orbitGrad)"
-          stroke-width="4.5"
-          stroke-linecap="round"
-          filter="url(#arcGlow)"/>
-
-    <path d="M 88 77 Q 88 82 93 82 Q 88 82 88 87 Q 88 82 83 82 Q 88 82 88 77 Z" fill="#FFFFFF" opacity="0.9"/>
-    <path d="M 174 94 Q 174 98 178 98 Q 174 98 174 102 Q 174 98 170 98 Q 174 98 174 94 Z" fill="#AEE8FF" opacity="0.8"/>
-    
-    <circle cx="152" cy="68" r="1.6" fill="#6FD1FF" opacity="0.8"/>
-    <circle cx="60" cy="180" r="1.3" fill="#B0D8F0" opacity="0.5"/>
-    <circle cx="195" cy="170" r="1.0" fill="#90C8E8" opacity="0.4"/>
-    <circle cx="110" cy="210" r="1.2" fill="#7EC0E0" opacity="0.35"/>
-    <circle cx="140" cy="40" r="1" fill="#FFFFFF" opacity="0.3"/>
-
-    <g transform="translate(128 128) rotate(-35) translate(-128 -128)">
-
-      <rect x="55" y="121" width="148" height="13" rx="6.5" fill="url(#trussGrad)"/>
-
-      <line x1="85" y1="122" x2="85" y2="133" stroke="#8A9CAE" stroke-width="1" opacity="0.6"/>
-      <line x1="110" y1="122" x2="110" y2="133" stroke="#8A9CAE" stroke-width="1" opacity="0.6"/>
-      <line x1="148" y1="122" x2="148" y2="133" stroke="#8A9CAE" stroke-width="1" opacity="0.6"/>
-      <line x1="172" y1="122" x2="172" y2="133" stroke="#8A9CAE" stroke-width="1" opacity="0.6"/>
-      
-      <rect x="52" y="124" width="6" height="7" rx="1.5" fill="#FFB300" opacity="0.95"/>
-      <rect x="198" y="124" width="6" height="7" rx="1.5" fill="#FFB300" opacity="0.95"/>
-
-      <rect x="113" y="97" width="30" height="60" rx="10" fill="url(#moduleGrad)"/>
-      <circle cx="128" cy="115" r="4" fill="#2A3A4A" stroke="#B0C0D0" stroke-width="0.8"/>
-      <circle cx="128" cy="115" r="2" fill="#1A2A38" opacity="0.6"/>
-
-      <rect x="96" y="86" width="64" height="9" rx="4.5" fill="url(#radiatorGrad)" opacity="0.95"/>
-      <line x1="98" y1="90" x2="158" y2="90" stroke="#FFFFFF" stroke-width="0.5" opacity="0.4"/>
-
-      <rect x="33" y="78" width="24" height="100" rx="4" fill="url(#panelBlue)"/>
-      <line x1="33" y1="103" x2="57" y2="103" stroke="#0D47A1" stroke-width="0.8" opacity="0.6"/>
-      <line x1="33" y1="128" x2="57" y2="128" stroke="#0D47A1" stroke-width="0.8" opacity="0.6"/>
-      <line x1="33" y1="153" x2="57" y2="153" stroke="#0D47A1" stroke-width="0.8" opacity="0.6"/>
-      <line x1="45" y1="78" x2="45" y2="178" stroke="#0D47A1" stroke-width="0.8" opacity="0.5"/>
-
-      <rect x="199" y="78" width="24" height="100" rx="4" fill="url(#panelBlue)"/>
-      <line x1="199" y1="103" x2="223" y2="103" stroke="#0D47A1" stroke-width="0.8" opacity="0.6"/>
-      <line x1="199" y1="128" x2="223" y2="128" stroke="#0D47A1" stroke-width="0.8" opacity="0.6"/>
-      <line x1="199" y1="153" x2="223" y2="153" stroke="#0D47A1" stroke-width="0.8" opacity="0.6"/>
-      <line x1="211" y1="78" x2="211" y2="178" stroke="#0D47A1" stroke-width="0.8" opacity="0.5"/>
-
-      <circle cx="128" cy="168" r="8" fill="#B0BEC5" stroke="#78909C" stroke-width="1.2"/>
-      <circle cx="128" cy="168" r="4" fill="#78909C" opacity="0.8"/>
-      <line x1="128" y1="160" x2="128" y2="176" stroke="#FFFFFF" stroke-width="0.5" opacity="0.5"/>
-
+  <g clip-path="url(#tile)">
+    <rect width="512" height="512" fill="url(#sky)"/>
+    <g fill="#d8eaff">
+      <circle cx="202" cy="61" r="3"/><circle cx="380" cy="281" r="3"/><circle cx="88" cy="170" r="3"/>
+      <circle cx="386" cy="65" r="2"/><circle cx="300" cy="45" r="2"/><circle cx="455" cy="228" r="2"/>
+      <circle cx="62" cy="329" r="2"/><circle cx="275" cy="355" r="3"/><circle cx="84" cy="74" r="2"/>
+      <use xlink:href="#star" transform="translate(422 306) scale(.55)"/>
     </g>
-  </g>
+    <use xlink:href="#star" transform="translate(148 118)" fill="#ffb333" filter="url(#bloom)"/>
+    <use xlink:href="#star" transform="translate(148 118)" fill="#ffce79"/>
+    <g transform="rotate(-29 256 237)">
+      <g transform="rotate(-10 256 237)">
+        <use xlink:href="#trail" fill="#ff8432" opacity=".55" filter="url(#bloom)"/>
+        <use xlink:href="#trail" fill="url(#tail)"/>
+      </g>
+      <g transform="translate(256 220)">
+        <rect x="-158" y="-11" width="316" height="22" rx="6" fill="url(#wing)"/>
+        <use xlink:href="#array" fill="url(#wing)"/>
+        <use xlink:href="#array" transform="scale(-1 1)" fill="url(#wing)"/>
+        <path d="M-12-62h24v22h8v76h-8v24h-24V36h-8v-76h8Z" fill="url(#wing)"/>
+        <rect x="-20" y="-26" width="40" height="45" rx="5" fill="#fff"/>
+      </g>
     </g>
+    <use xlink:href="#horizon" fill="#489cff" filter="url(#bloom)"/>
+    <use xlink:href="#horizon" fill="url(#earth)"/>
   </g>
-
-  <!-- 6. Crisp line (unclipped, sharp, just inside the body edge) -->
-  <rect x="24" y="24" width="976" height="976" rx="210" ry="210" fill="none" stroke="#4CEDFF" stroke-width="4" opacity="0.85"/>
 </svg>

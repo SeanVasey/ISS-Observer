@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 450 180" preserveAspectRatio="xMaxYMid slice">
+  <defs>
+    <radialGradient id="dusk" cx="82%" cy="90%" r="89%" gradientTransform="translate(0 -.24) scale(1 1.17)">
+      <stop stop-color="#ffc57e"/><stop offset=".21" stop-color="#bc6751"/><stop offset=".4" stop-color="#534159"/><stop offset=".7" stop-color="#19283f"/><stop offset="1" stop-color="#101722"/>
+    </radialGradient>
+    <linearGradient id="fade"><stop stop-color="#101621"/><stop offset=".27" stop-color="#101621" stop-opacity=".93"/><stop offset=".88" stop-color="#101621" stop-opacity="0"/></linearGradient>
+    <radialGradient id="glow"><stop stop-color="#fff"/><stop offset=".28" stop-color="#ffb475" stop-opacity=".65"/><stop offset="1" stop-color="#ff8544" stop-opacity="0"/></radialGradient>
+    <pattern id="stars" width="112" height="85" patternUnits="userSpaceOnUse" fill="#fff9ed" opacity=".7">
+      <circle cx="21" cy="19" r=".7"/><circle cx="73" cy="11" r="1"/><circle cx="10" cy="39" r="1"/>
+      <circle cx="28" cy="69" r=".65"/><circle cx="86" cy="66" r=".6"/><circle cx="72" cy="43" r=".6"/>
+      <circle cx="105" cy="37" r=".65"/><circle cx="91" cy="26" r=".4"/><circle cx="62" cy="13" r=".45"/>
+      <circle cx="100" cy="73" r=".5"/><circle cx="42" cy="56" r=".8"/><circle cx="45" cy="6" r=".6"/>
+    </pattern>
+    <path id="tree" d="M0 0-2 9-1 8-4 15-2 14-6 22-3 20-8 31H8L4 21 6 22 2 14 4 15 1 8 2 9Z"/>
+    <g id="grove"><use xlink:href="#tree" transform="translate(0 8) scale(.7)"/><use xlink:href="#tree" x="8"/><use xlink:href="#tree" transform="translate(18 7) scale(.85)"/><use xlink:href="#tree" x="24" y="-2"/></g>
+  </defs>
+  <rect width="450" height="180" fill="url(#dusk)"/>
+  <rect width="450" height="110" fill="url(#stars)"/>
+  <path d="M160 150Q275-20 446 94" fill="none" stroke="#ffdaa6" stroke-dasharray="4 5" stroke-width="1.45"/>
+  <circle cx="343" cy="54" r="25" fill="url(#glow)"/>
+  <path d="m343 41 1.7 11.4L356 54l-11.3 1.7L343 67l-1.7-11.3L330 54l11.3-1.6Z" fill="white"/>
+  <circle cx="343" cy="54" r="3.8" fill="white"/>
+  <path d="M100 121 234 97l14 6 22 10 20-7 20 12 14-5 12 6 14-8 7 3 7-1 22-14 13 5 14-11 37 13v74H100Z" fill="#644151"/>
+  <path d="M110 158 195 111l25 4 19-9 17 11 23-5 17 12 15 2 19 11 22-9 16-2 14-11 5 2 14-10 8 1 20-14 21 8v78H110Z" fill="#30283c"/>
+  <path d="M100 139 223 130l29-7 14 11 26 4 32 13 29-14 19-3 23-13 19-4 36-17v80H100Z" fill="#171a2a"/>
+  <g fill="#090f1c">
+    <path d="M100 133 252 157 339 163 450 119v61H100Z"/>
+    <use xlink:href="#grove" transform="translate(300 143) scale(.8)"/>
+    <use xlink:href="#grove" transform="translate(327 147) scale(.6)"/>
+    <use xlink:href="#grove" transform="translate(344 131) scale(.9)"/>
+    <use xlink:href="#grove" transform="translate(369 117)"/>
+    <use xlink:href="#grove" transform="translate(394 106) scale(1.25)"/>
+    <use xlink:href="#grove" transform="translate(426 77) scale(1.65)"/>
+  </g>
+  <rect width="450" height="180" fill="url(#fade)"/>
+</svg>

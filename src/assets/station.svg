@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="-60 -48 120 96">
+  <defs>
+    <linearGradient id="metal" x2="0" y2="1"><stop stop-color="#a5c3d5"/><stop offset=".36" stop-color="#fff"/><stop offset=".65" stop-color="#e1ebef"/><stop offset="1" stop-color="#7287a0"/></linearGradient>
+    <pattern id="panel" width="5" height="6" patternUnits="userSpaceOnUse"><rect width="5" height="6" fill="#eef6ff"/><path d="M0 6V0H5" stroke="#65819b" fill="none" stroke-width="1.4"/></pattern>
+    <g id="side">
+      <path d="M0-2h55v4H0Z" fill="url(#metal)"/>
+      <path d="M51-4v8m-24-8v8M11-5v10" stroke="white" stroke-width="3"/>
+      <path d="M16-21h6v42h-6Z" fill="white"/>
+      <path d="M26-35h10v31H26Zm14 0h10v31H40ZM26 4h10v31H26Zm14 0h10v31H40Z" fill="url(#panel)" stroke="#fff" stroke-width="1.7"/>
+      <path d="M32-4v8m12-8v8" stroke="#c3d3e5" stroke-width="2"/>
+    </g>
+  </defs>
+  <g transform="rotate(-27)">
+    <use xlink:href="#side"/><use xlink:href="#side" transform="scale(-1 1)"/>
+    <path d="M-2-26h4v8h3v5h-1v7h3V8H4v8H2v10h-4V16h-2V8h-3V-6h3v-7h-1v-5h3Z" fill="url(#metal)" stroke="#fff" stroke-width="1.6"/>
+    <path d="M-11 11h22m-24-21H9" stroke="white" stroke-width="3"/>
+  </g>
+</svg>

@@ -12,6 +12,7 @@ const MAX_LOCATION_NAME_LENGTH = 80;
 // Placeholder names that carry no meaning for a recipient; omitted from
 // links so the recipient's device resolves a real name instead.
 const PLACEHOLDER_NAMES = new Set([
+  'my location',
   'custom location',
   'custom coordinates',
   'shared location',
