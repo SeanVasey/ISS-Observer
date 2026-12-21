@@ -16,7 +16,7 @@
 
 ## Interface and software
 
-- [Inter](https://rsms.me/inter/) and [IBM Plex Mono](https://github.com/IBM/plex) are distributed through Fontsource under the SIL Open Font License 1.1.
+- [Oswald](https://github.com/googlefonts/OswaldFont) and [Roboto Flex](https://github.com/googlefonts/roboto-flex) are distributed through Fontsource under the SIL Open Font License 1.1. Both editions bundle the Latin and Latin Extended variable fonts.
 - [Lucide](https://lucide.dev/license) icons use the ISC license and include Feather-derived icons under MIT.
 - [world-atlas](https://github.com/topojson/world-atlas), [topojson-simplify](https://github.com/topojson/topojson-simplify) and [topojson-client](https://github.com/topojson/topojson-client) use the ISC license.
 - [satellite.js](https://github.com/shashwatak/satellite-js) and [Astronomy Engine](https://github.com/cosinekitty/astronomy) use the MIT license.

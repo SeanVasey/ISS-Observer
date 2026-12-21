@@ -26,7 +26,7 @@ const app = result.outputFiles[0].text
   .replace(/\/assets\/[\w.-]+\.(?:webp|json)/g, embed)
   .replace(/<\/script/gi, '<\\/script');
 const output = html
-  .replace(/ *(?:<link rel="(?:manifest|modulepreload|stylesheet)".*|<script .*<\/script>)/g, '')
+  .replace(/ *(?:<link rel="(?:manifest|modulepreload|preload|stylesheet)".*|<script .*<\/script>)/g, '')
   .replace(/\b(src|href)="(\/(?:assets\/)?[\w.-]+\.(?:png|svg|txt))"/g, (_, attr, file) => attr + '="' + embed(file) + '"')
   .replace('id="licenses"', 'id="licenses" download="licenses.txt"')
   .replace('</head>', () => '<style>' + css + '\n[data-share],#sky-share{display:none!important}</style></head>')

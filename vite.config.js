@@ -52,8 +52,8 @@ export default defineConfig({
       const filesInPublic = (await readdir('public')).filter(file =>
         file !== 'sw.js' && file !== 'manifest.json' && !isArtwork(file));
       const shell = ['index.html', 'licenses.txt', ...filesInPublic];
-      const licenses = ['world-atlas', 'topojson-client', 'lucide', '@fontsource-variable/inter',
-        '@fontsource/ibm-plex-mono', 'satellite.js', '@vercel/analytics'];
+      const licenses = ['world-atlas', 'topojson-client', 'lucide', '@fontsource-variable/oswald',
+        '@fontsource-variable/roboto-flex', 'satellite.js', '@vercel/analytics'];
       const texts = await Promise.all(licenses.map(async name => {
         const file = name === 'satellite.js' ? 'LICENSE.md' : 'LICENSE';
         return name + '\n' + await readFile('node_modules/' + name + '/' + file, 'utf8');

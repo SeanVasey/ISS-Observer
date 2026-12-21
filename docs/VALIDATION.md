@@ -1,6 +1,12 @@
-# ISS Observer 2.2 release checks
+# ISS Observer release checks
 
-The checks below used the [2.2.0 application](https://github.com/SeanVasey/ISS-Observer/tree/8f12f3a34b511169b272595e83280b4462c7e855) on Linux. Browser tests use a fixed ISS record and simulated provider replies. The [research report](RESEARCH.md) describes separate checks of the providers and the limits of orbital predictions.
+The original checks used the [2.2.0 application](https://github.com/SeanVasey/ISS-Observer/tree/8f12f3a34b511169b272595e83280b4462c7e855) on Linux. The sections below also cover the 2.2.1 logo update and 2.3.0 typography. Browser tests use a fixed ISS record and simulated provider replies. The [research report](RESEARCH.md) describes separate checks of the providers and the limits of orbital predictions.
+
+## Typography in 2.3.0
+
+Chromium, Firefox and WebKit each rendered the tracker at 28 widths from 320 to 2560 CSS pixels. The station title occupied one line through 760 pixels and two above it. No tested width caused horizontal page scrolling. Substituting each digit from 0 to 9 left the same width in the clock, speed and countdown readings.
+
+The browser checks load both the Latin and extended Latin files with networking disabled, including the characters in Łódź. They check for uppercase Oswald in headings and Roboto Flex in paragraphs, controls and readings.
 
 ## User journeys
 
@@ -36,7 +42,7 @@ The two release ZIPs were compared byte for byte with their anonymous GitHub dow
 
 | File | SHA-256 |
 | --- | --- |
-| [Offline edition](downloads/ISS-Observer-Offline.zip) | `0ff1c507f7d76f7e2be448feccfe3c6e5457b3c33ae0c536d37845f5f792e67b` |
+| [Offline edition](downloads/ISS-Observer-Offline.zip) | `e990312e1b5e4bf5a3d6326f75f0772ffcbaeaf9fcd7c295c3d766ae9bfa7145` |
 | [Icon kit](downloads/ISS-Observer-Icons.zip) | `26cf339ece0d0b10308af949d9ef934deeb515961da6d1df9aac10ab023fed60` |
 
 See the [build and test instructions](../README.md#verify-and-build) to run the automated checks. The release observations above also include manual inspection, accelerated playback and interrupted updates.

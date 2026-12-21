@@ -5,7 +5,7 @@
 </p>
 
 [![CI](https://github.com/SeanVasey/ISS-Observer/actions/workflows/ci.yml/badge.svg)](https://github.com/SeanVasey/ISS-Observer/actions/workflows/ci.yml)
-[![Version](https://img.shields.io/badge/version-2.2.1-ff8b48)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-2.3.0-ff8b48)](CHANGELOG.md)
 [![License](https://img.shields.io/badge/license-MIT-52cca5)](LICENSE)
 
 Follow the International Space Station, find your next visible pass and see where to look in the sky. The globe and map work without an API key, a tile account or WebGL.
@@ -63,7 +63,7 @@ Open [localhost on port 3000](http://localhost:3000). Vite builds native JavaScr
 
 ### Verify and build
 
-The [2.2 release checks](docs/VALIDATION.md) include browser results, upgrade behavior and checksums for both downloads.
+The [release checks](docs/VALIDATION.md) include browser results, typography, upgrade behavior and checksums for both downloads.
 
 ```sh
 npm run lint
