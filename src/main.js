@@ -16,7 +16,7 @@ import { load, save } from './lib/storage.js';
 import { validLocation } from './lib/gazetteer.js';
 import { setupLocation, nearbyName } from './lib/location.js';
 import { createSchedule } from './lib/schedule.js';
-import { parseShareParams } from './lib/share.js';
+import { analyticsPage, parseShareParams } from './lib/share.js';
 import { createTimeline } from './lib/timeline.js';
 
 const $ = selector => document.querySelector(selector);
@@ -374,4 +374,7 @@ if (import.meta.env.PROD) $('#licenses').hidden = false;
 if (import.meta.env.PROD && !localOnly && 'serviceWorker' in navigator) {
   navigator.serviceWorker.register('/sw.js').catch(() => toast('Offline caching unavailable'));
 }
-if (!localOnly && import.meta.env.VITE_VERCEL_ENV === 'production') inject();
+if (!localOnly && import.meta.env.VITE_VERCEL_ENV === 'production' && navigator.onLine) {
+  const url = analyticsPage(location);
+  if (url) inject({ beforeSend: event => ({ ...event, url }) });
+}

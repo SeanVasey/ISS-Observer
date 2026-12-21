@@ -5,7 +5,7 @@
 </p>
 
 [![CI](https://github.com/SeanVasey/ISS-Observer/actions/workflows/ci.yml/badge.svg)](https://github.com/SeanVasey/ISS-Observer/actions/workflows/ci.yml)
-[![Version](https://img.shields.io/badge/version-2.3.0-ff8b48)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-2.3.1-ff8b48)](CHANGELOG.md)
 [![License](https://img.shields.io/badge/license-MIT-52cca5)](LICENSE)
 
 Follow the International Space Station, find your next visible pass and see where to look in the sky. The globe and map work without an API key, a tile account or WebGL.
@@ -103,6 +103,7 @@ The [GitHub Pages address](https://seanvasey.github.io/ISS-Observer/) opens the 
 - City suggestions run locally. Only an explicit **Search online** action sends a query to the configured Nominatim-compatible endpoint. Follow the [public service policy](https://operations.osmfoundation.org/policies/nominatim/) or set `geocoder` to an empty string.
 - MET Norway receives the rounded 0.1° location and IP only on an explicit forecast request. Results are reused for at least three hours. Set `weather: false` to turn off the option.
 - Location, favorites and settings use browser storage. Shared URLs contain the chosen coordinates and can appear in server logs. Review the location before copying a link.
+- Pass links open without Web Analytics. On other online visits the optional integration reports the page origin and path, omitting the query and fragment. Resource requests send at most the site origin as a referrer.
 
 ## Contributing
 

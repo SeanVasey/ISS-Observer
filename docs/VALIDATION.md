@@ -1,6 +1,12 @@
 # ISS Observer release checks
 
-The original checks used the [2.2.0 application](https://github.com/SeanVasey/ISS-Observer/tree/8f12f3a34b511169b272595e83280b4462c7e855) on Linux. The sections below also cover the 2.2.1 logo update and 2.3.0 typography. Browser tests use a fixed ISS record and simulated provider replies. The [research report](RESEARCH.md) describes separate checks of the providers and the limits of orbital predictions.
+The original checks used the [2.2.0 application](https://github.com/SeanVasey/ISS-Observer/tree/8f12f3a34b511169b272595e83280b4462c7e855) on Linux. The sections below also cover the logo, typography and pass link updates through 2.3.1. Browser tests use a fixed ISS record and simulated provider replies. The [research report](RESEARCH.md) describes separate checks of the providers and the limits of orbital predictions.
+
+## Pass links in 2.3.1
+
+On a local production build, Chromium, Firefox and WebKit each opened four example URLs. A complete pass link and an incomplete link with a place name skipped analytics. The two ordinary visits reported the page origin and path. None of the resource referrers included a query. The test intercepted the analytics script and inspected the URL locally, without transmitting an event.
+
+The original navigation still sends the URL to the host. It can appear in browser history and server logs. Check the coordinates and name before sharing.
 
 ## Typography in 2.3.0
 
@@ -32,7 +38,7 @@ The migration retained an existing observer, a valid TLE, imperial units and the
 
 ## Calculations and accessibility
 
-- The JavaScript suite passed 80 tests. The [Skyfield comparison](RESEARCH.md#reproduce-the-comparisons) matched 199 geometric passes and 50 predicted viewing windows across 12 sites. The separate sky chart check matched landmark availability for 96 site and time combinations.
+- The JavaScript suite passed 82 tests in 2.3.1. The [Skyfield comparison](RESEARCH.md#reproduce-the-comparisons) matched 199 geometric passes and 50 predicted viewing windows across 12 sites. The separate sky chart check matched landmark availability for 96 site and time combinations.
 - An axe-core 4.14.1 scan of 14 states in Chromium 156 reported no violations for the selected WCAG A and AA and best-practice rules. Checks covered the tracker, layers, location, settings, station, About, forecast, passes, Sky view, Watch pass, red light, sharing and two mobile views. Automated checks do not certify accessibility.
 - Clean builds on Node.js 22 and 24 produced identical hosted files and offline HTML. The install audit reported no known vulnerabilities in the tested lockfile.
 
@@ -42,7 +48,7 @@ The two release ZIPs were compared byte for byte with their anonymous GitHub dow
 
 | File | SHA-256 |
 | --- | --- |
-| [Offline edition](downloads/ISS-Observer-Offline.zip) | `e990312e1b5e4bf5a3d6326f75f0772ffcbaeaf9fcd7c295c3d766ae9bfa7145` |
+| [Offline edition](downloads/ISS-Observer-Offline.zip) | `a1676b3f4fa591545ac2d49af59731bf00efbfb1cccc95694bab307d549d83d5` |
 | [Icon kit](downloads/ISS-Observer-Icons.zip) | `26cf339ece0d0b10308af949d9ef934deeb515961da6d1df9aac10ab023fed60` |
 
 See the [build and test instructions](../README.md#verify-and-build) to run the automated checks. The release observations above also include manual inspection, accelerated playback and interrupted updates.

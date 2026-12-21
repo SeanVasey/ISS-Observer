@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
+  analyticsPage,
   buildShareParams,
   parseShareParams,
   findSharedPass,
@@ -17,6 +18,24 @@ const makePass = (startIso, durationMinutes = 10) => {
     end: new Date(start.getTime() + durationMinutes * 60000)
   };
 };
+
+describe('pass link privacy', () => {
+  it('skips analytics on complete, partial and malformed pass links', () => {
+    const url = new URL('https://example.org/?lat=47.6&lon=-122.3&pass=123#passes');
+    assert.equal(analyticsPage(url), null);
+    for (const param of ['lat=', 'lon=invalid', 'loc=My+home', 'zone=UTC', 'pass=bad', 'min=20', '%6cat=0']) {
+      url.search = '?v=1&' + param;
+      assert.equal(analyticsPage(url), null, param);
+    }
+  });
+
+  it('reports only origin and pathname on other visits', () => {
+    const url = new URL('https://example.org/index.html?v=2#sky');
+    assert.equal(analyticsPage(url), 'https://example.org/index.html');
+    url.hash = '#lat=47.6&lon=-122.3';
+    assert.equal(analyticsPage(url), 'https://example.org/index.html');
+  });
+});
 
 describe('share link params', () => {
   it('can share a rounded point without its name and preserve a temporary viewing limit', () => {

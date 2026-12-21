@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.3.1] — 2026-12-21
+
+### Fixed
+
+- Keep shared observer coordinates and names out of analytics and resource referrers. Skip analytics for links containing pass details and for offline visits. Existing pass links still work.
+- Clarify that anyone with a pass link can read the selected details and that the URL may appear in server logs.
+
 ## [2.3.0] — 2026-12-21
 
 ### Changed
