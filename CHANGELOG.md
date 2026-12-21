@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.3.0] — 2026-12-21
+
+### Changed
+
+- Set headings, navigation and section labels in uppercase Oswald. Use Roboto Flex for body text, controls, map and sky labels, and numeric readings. Both typefaces work offline.
+- Keep the station title on one line on phones and two lines on larger screens. Recheck label positions when fonts finish loading so the map and sky chart use the displayed text widths.
+
 ## [2.2.1] — 2026-12-21
 
 ### Fixed

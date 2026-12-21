@@ -6,6 +6,7 @@ import { readFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
 import { preview } from 'vite';
 import { initialElements } from '../src/lib/elements.js';
+import { checkTypography } from './assert-typography.mjs';
 
 // Version 1.4.2 answers requests for the original icon paths from its cache
 // even after it has loaded the new HTML. Test the installed app offline so
@@ -177,9 +178,13 @@ try {
   await page.click('#coords-form button');
   assert.equal(new URL(page.url()).search, '');
   await page.click('nav a[href="#tracker"]');
-  for (const width of [320, 390, 600, 768, 1024, 1366]) {
+  await page.evaluate(() => document.fonts.ready);
+  for (const width of [320, 390, 600, 760, 761, 768, 1024, 1366]) {
     await page.setViewportSize({ width, height: 812 });
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    const lines = await page.locator('.summary h1').evaluate(title =>
+      Math.round(title.clientHeight / parseFloat(getComputedStyle(title).lineHeight)));
+    assert.equal(lines, width <= 760 ? 1 : 2, 'Station title at ' + width + 'px');
   }
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
   await context.setOffline(true);
@@ -187,6 +192,7 @@ try {
   await page.waitForSelector('#viewport.ready');
   await assertEarth();
   await checkInstalledArtwork(page);
+  await checkTypography(page);
   assert.equal(await page.textContent('#location-name'), 'Custom coordinates');
   assert.match(await page.textContent('#velocity'), /mph/);
   await page.click('[data-mode="map"]');

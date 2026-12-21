@@ -34,13 +34,17 @@ export const createSky = (settings, actions, conditions) => {
     if (!loading) {
       loading = import('./sky-data.js').then(module => {
         references = module.referenceSky;
-        chart();
-        watch.redraw();
+        redraw();
       }).catch(() => {
         labels.hidden = true;
         actions.toast('Star catalog unavailable. The ISS path still works.');
       });
     }
+  };
+
+  const redraw = () => {
+    chart();
+    watch.redraw();
   };
 
   const locate = ms => {
@@ -94,6 +98,7 @@ export const createSky = (settings, actions, conditions) => {
   };
 
   new ResizeObserver(() => chart()).observe(canvas);
+  document.fonts?.addEventListener('loadingdone', redraw);
   $('watch').addEventListener('close', chart);
 
   const weather = () => {

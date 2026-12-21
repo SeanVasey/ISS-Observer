@@ -178,4 +178,4 @@ Use ES modules with named exports, two-space indentation, single quotes and semi
 
 ### Design system
 
-Use the dark navy background, orange accent, high-contrast text, Inter and IBM Plex Mono. The [brand guide](docs/brand/README.md) describes the lens and orbit mark. Generate icon sizes from the transparent master. Keep time, directions and viewing conditions available in text and preserve keyboard and touch operation.
+Use the dark navy background, orange accent and high-contrast text. Set headings in uppercase Oswald and body text, controls and readings in Roboto Flex. The [brand guide](docs/brand/README.md) describes typography and the lens and orbit mark. Generate icon sizes from the transparent master. Keep time, directions and viewing conditions available in text and preserve keyboard and touch operation.

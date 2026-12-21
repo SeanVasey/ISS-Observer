@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { chromium, firefox, webkit } from 'playwright';
 import { initialElements } from '../src/lib/elements.js';
+import { checkTypography } from './assert-typography.mjs';
 
 const file = new URL('../artifacts/ISS-Observer.html', import.meta.url);
 const engine = { chromium, firefox, webkit }[process.env.TEST_BROWSER || 'chromium'];
@@ -30,6 +31,7 @@ try {
     else await page.goto(file.href);
     await page.waitForSelector('#viewport.ready');
     await page.waitForSelector('#station');
+    await checkTypography(page);
     assert.equal(await page.textContent('#status'), expired ? 'Replay' : 'Estimated');
     await page.click('nav [data-open="about"]');
     await page.waitForSelector('#offline-help');

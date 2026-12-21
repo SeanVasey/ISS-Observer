@@ -8,7 +8,7 @@ All paths are relative to the repository root. This is a Vite application with n
 | --- | --- |
 | `index.html` | Application shell, accessible controls, main views and dialogs |
 | `src/main.js` | Navigation, settings, orbit lifecycle, telemetry and UI transitions |
-| `src/style.css` and `src/sky.css` | Responsive layout, dark palette and interactive sky chart |
+| `src/style.css` and `src/sky.css` | Responsive layout, bundled variable fonts, dark palette and interactive sky chart |
 | `src/lib/elements.js` | GP CSV and TLE validation, import, caching, refresh policy and dated fallback |
 | `src/lib/orbit.js` | SGP4 propagation, position, local angles, illumination and revolution estimate |
 | `src/lib/passes.js` and `src/lib/viewing.js` | 72-hour prediction, refined boundaries, clear-sky criteria and observer cues |
@@ -48,6 +48,7 @@ All paths are relative to the repository root. This is a Vite application with n
 - `tests/` contains Node test suites for orbital data, projection, camera behavior, time controls, viewing windows, forecasts, calendar, weather, city search and sharing. `tests/fixtures/iss.csv` matches the research TLE.
 - `scripts/research/` contains the input case, independent Python calculations, frozen references and JavaScript comparisons for both satellite passes and sky landmarks. [The research report](RESEARCH.md) explains the methods and limits. The [illustrated brief (PDF)](ISS-Observer-Research.pdf) summarizes the results.
 - `scripts/smoke.mjs` checks the production app, offline cache, touch input and degraded operation. `scripts/field-smoke.mjs` exercises the full planning flow. `scripts/offline-smoke.mjs` tests the downloadable file with networking disabled.
+- `scripts/assert-typography.mjs` checks the font files and styles in the installed and downloadable editions.
 - `scripts/lint.mjs` checks module syntax. `.github/workflows/ci.yml` runs the release checks on pull requests and pushes to main.
 
 ## Project notes

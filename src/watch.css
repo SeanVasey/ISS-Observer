@@ -57,15 +57,15 @@ html:has(#watch[open]) { overflow: hidden; }
 .watch-reading { width: 100%; max-width: 480px; font-variant-numeric: tabular-nums; }
 #watch-state {
   text-transform: uppercase;
-  font: 500 14px var(--mono);
+  font: 480 16px var(--heading);
   color: var(--glow);
   letter-spacing: .11em;
 }
 #watch-state::before { content: ''; width: 8px; height: 8px; background: currentColor; border-radius: 50%; }
 #watch[data-phase="live"] #watch-state { color: var(--green); }
 #watch[data-phase="ended"] #watch-state { color: var(--guide); }
-#watch-clock { font-size: min(8.1vw, 97px); font-weight: 550; line-height: 1.1; letter-spacing: -.045em; margin-top: 14px; }
-#watch-direction { margin-top: 10px; color: var(--glow); font-weight: 550; font-size: min(3vw, 36px); letter-spacing: -.04em; }
+#watch-clock { font-size: min(8.1vw, 97px); font-weight: 550; line-height: 1.1; letter-spacing: .012em; margin-top: 14px; }
+#watch-direction { margin-top: 10px; color: var(--glow); font-weight: 550; font-size: min(3vw, 36px); }
 .watch-window { border-top: 1px solid var(--edge); margin-top: clamp(24px, 5vh, 60px); padding-top: 22px; }
 #watch-date { color: var(--guide); font-size: 15px; }
 .watch-times { font-size: clamp(13px, 1.5vw, 17px); margin-top: 14px; font-weight: 500; }

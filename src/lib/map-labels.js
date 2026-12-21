@@ -1,6 +1,8 @@
 import cities from '../assets/cities.json' with { type: 'json' };
 import { clamp } from './projection.js';
 
+const cityFont = '500 12px "Roboto Flex", sans-serif';
+
 const overlaps = (a, b, pad) => a.left < b.right + pad && a.right > b.left - pad &&
   a.top < b.bottom + pad && a.bottom > b.top - pad;
 
@@ -23,7 +25,7 @@ export const labelLayout = (viewport, frame, project, showCities) => {
   if (!showCities) return layout;
 
   const measure = document.createElement('canvas').getContext('2d');
-  measure.font = '500 12px Inter, sans-serif';
+  measure.font = cityFont;
   for (const [name, , lat, lon] of cities.slice(0, Math.round(frame.zoom ** 3 * 28))) {
     const { x, y, visible } = project({ lat, lon });
     if (!visible || x < 0 || y < 0 || x > frame.width || y > frame.height) continue;
@@ -67,7 +69,7 @@ export const placePin = (layout, occupied, element, point) => {
 export const drawCities = (ctx, layout, occupied, tracks) => {
   if (!layout.cities.length) return;
   ctx.save();
-  ctx.font = '500 12px Inter, sans-serif';
+  ctx.font = cityFont;
   ctx.fillStyle = '#fff';
   ctx.shadowBlur = 4;
   ctx.shadowColor = '#03060a';

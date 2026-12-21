@@ -464,6 +464,10 @@ export const createView = (settings, onError) => {
 
   setMode(settings.view);
   new ResizeObserver(resize).observe(viewport);
+  // Re-measure city labels and controls if the first frame used fallback fonts.
+  document.fonts?.addEventListener('loadingdone', () => {
+    if (frame) requestDraw(true);
+  });
   return {
     setMode,
     centerObserver,

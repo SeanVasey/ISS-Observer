@@ -1,4 +1,4 @@
-# ISS Observer icon
+# ISS Observer identity
 
 ![The app tile and four versions of the mark on dark, light and orange backgrounds](variations.png)
 
@@ -21,3 +21,11 @@ Use the opaque square artwork when a platform supplies its own clipping mask. Th
 The production build adds a content fingerprint to the icon URLs and install manifest. This keeps older installations from displaying the blue icon when a new page opens. The source filenames above remain available for direct downloads. Existing installs can also check `/manifest.json`. Run `npm run build` followed by `npm run test:browser` to check the installed artwork offline.
 
 Edit the master, then run `npm run icons` to refresh the SVG colorways, app tiles and favicons. The script uses Playwright Chromium. Set `CHROMIUM_PATH` to use an installed executable. Artwork is available under the [project license](../../LICENSE).
+
+## Typography
+
+Use **Oswald** in uppercase for the wordmark, page and dialog headings, navigation and short section labels. Apply uppercase in CSS so the underlying text retains its natural spelling.
+
+Use **Roboto Flex** for paragraphs, controls, readings and chart labels. Optical sizing adjusts the shapes for small labels and large timers. Tabular digits keep the countdown and telemetry steady as values change. Keep units such as km/h in their standard case.
+
+Both fonts ship with the app and its [offline edition](../downloads/ISS-Observer-Offline.zip). The [tracker screenshot](../assets/tracker.png) shows the pairing at desktop size. The [phone layout](../assets/mobile.jpg) uses a single line for the station title. See [font credits](../../ASSETS_LICENSE.md#interface-and-software) for the licenses.

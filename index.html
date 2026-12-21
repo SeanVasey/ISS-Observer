@@ -19,6 +19,8 @@
     <link rel="icon" type="image/svg+xml" sizes="any" href="/iss-icon-ios.svg" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.json" />
+    <link rel="preload" href="./node_modules/@fontsource-variable/oswald/files/oswald-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="./node_modules/@fontsource-variable/roboto-flex/files/roboto-flex-latin-opsz-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="./src/style.css" />
     <link rel="stylesheet" href="./src/sky.css" />
     <link rel="stylesheet" href="./src/watch.css" />
@@ -312,7 +314,7 @@
       <form id="search-form">
         <label for="location-search">Find a city or paste coordinates</label>
         <div class="row">
-          <input id="location-search" type="search" placeholder="City or latitude, longitude" autocomplete="off" required/>
+          <input id="location-search" type="search" placeholder="City or coordinates" autocomplete="off" required/>
           <button aria-label="Find on device" title="Find on device" class="primary"><i data-lucide="search"></i></button>
         </div>
         <div id="results"></div>

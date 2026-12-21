@@ -45,11 +45,13 @@ const path = (ctx, points, color, width) => {
   ctx.stroke();
 };
 
+const labelFont = size => `500 ${size}px "Roboto Flex", sans-serif`;
+
 const text = (ctx, string, x, y, size, color) => {
   ctx.fillStyle = color;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.font = `500 ${size}px Inter, sans-serif`;
+  ctx.font = labelFont(size);
   ctx.fillText(string, x, y);
 };
 
@@ -102,6 +104,7 @@ const drawObjects = (ctx, sky, labels, route, scale) => {
   ctx.arc(CENTER, CENTER, RADIUS, 0, 2 * Math.PI);
   ctx.clip();
   const darkness = clamp(-sky.sun.elevation / 12, 0.2, 1);
+  ctx.font = labelFont(12 * scale);
   for (const point of sky.objects) {
     const { x, y } = skyPoint(point);
     const moon = point.name === 'Moon', sun = point.name === 'Sun';
@@ -115,7 +118,7 @@ const drawObjects = (ctx, sky, labels, route, scale) => {
     circle(ctx, x, y, dot, color);
     ctx.shadowBlur = 0;
     if (!labels || !point.name || taken.length >= (scale > 1.25 ? 6 : 9)) continue;
-    const w = point.name.length * 3.5 * scale;
+    const w = ctx.measureText(point.name).width / 2;
     const ty = y + (y > CENTER ? -1 : 1) * (12 * scale + dot);
     if (Math.hypot(Math.abs(x - CENTER) + w, ty - CENTER) > RADIUS - 10 * scale ||
         taken.some(a => Math.abs(a.x - x) < w + a.w + 10 && Math.abs(a.y - ty) < 18 * scale) ||
